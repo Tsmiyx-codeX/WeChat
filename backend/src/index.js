@@ -42,4 +42,7 @@ if(fs.existsSync(publicDir)){
 app.listen(PORT, () => {
     connectDB();
     console.log("Server Running on Port:",PORT);
+
+   if(process.env.NODE_ENV==="production") job.start();
+    
 });
