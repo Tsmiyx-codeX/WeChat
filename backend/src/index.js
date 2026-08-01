@@ -11,6 +11,7 @@ import { clerkMiddleware} from "@clerk/express";
 
 import User from "./models/User.model.js";
 import { connectDB } from "./lib/db.js";
+import job from "./lib/cron.js";
 import clerkwebhook from "./webhooks/clerk.webhook.js";
 
 
@@ -21,11 +22,8 @@ const FRONTEND_URL=process.env.FRONTEND_URL; //Url of rontend
 
 const publicDir=path.join(process.cwd(),"public");
 
-//its imp tht you do t parse the webhooks event data,it shoud be in raw format
-app.post("/api/webhooks/clerk", (req, res) => {
-  console.log("✅ WEBHOOK ROUTE HIT");
-  res.status(200).send("Webhook is working");
-});
+// it's important that you don't parse the webhook event data, it should be in the raw format
+app.use("/api/webhooks/clerk", express.raw({ type: "application/json" }), clerkwebhook);
 
 //Middleware under app=express it should be always
 app.use(express.json());
