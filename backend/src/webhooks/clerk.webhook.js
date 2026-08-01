@@ -62,12 +62,17 @@ router.post("/", async (req, res) => {
       console.log("✅ User saved to MongoDB:", user);
     }
 
-    if (evt.type === "user.deleted") {
-      if (evt.data.id) {
-        await User.findOneAndDelete({ clerkId: evt.data.id });
-        console.log("🗑️ User deleted from MongoDB");
-      }
-    }
+if (evt.type === "user.deleted") {
+  console.log("🗑️ user.deleted event received");
+
+  if (evt.data.id) {
+    const deletedUser = await User.findOneAndDelete({
+      clerkId: evt.data.id,
+    });
+
+    console.log("Deleted User:", deletedUser);
+  }
+}
 
     return res.status(200).json({ received: true });
   } catch (error) {
