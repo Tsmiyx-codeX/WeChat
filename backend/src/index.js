@@ -11,6 +11,7 @@ import { clerkMiddleware} from "@clerk/express";
 
 import User from "./models/User.model.js";
 import { connectDB } from "./lib/db.js";
+import clerkwebhook from "./webhooks/clerk.webhook.js";
 
 
 
@@ -19,6 +20,9 @@ const PORT=process.env.PORT; //to listen to port num!
 const FRONTEND_URL=process.env.FRONTEND_URL; //Url of rontend
 
 const publicDir=path.join(process.cwd(),"public");
+
+//its imp tht you do t parse the webhooks event data,it shoud be in raw format
+app.use("/api/webhooks/clerk",express.raw( {type:"application/json"} ),clerkWebhook);
 
 //Middleware under app=express it should be always
 app.use(express.json());
