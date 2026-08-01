@@ -22,7 +22,10 @@ const FRONTEND_URL=process.env.FRONTEND_URL; //Url of rontend
 const publicDir=path.join(process.cwd(),"public");
 
 //its imp tht you do t parse the webhooks event data,it shoud be in raw format
-app.use("/api/webhooks/clerk",express.raw( {type:"application/json"} ),clerkwebhook);
+app.post("/api/webhooks/clerk", (req, res) => {
+  console.log("✅ WEBHOOK ROUTE HIT");
+  res.status(200).send("Webhook is working");
+});
 
 //Middleware under app=express it should be always
 app.use(express.json());
