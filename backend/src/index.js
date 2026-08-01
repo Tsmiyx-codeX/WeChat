@@ -14,6 +14,7 @@ import { connectDB } from "./lib/db.js";
 import job from "./lib/cron.js";
 import clerkwebhook from "./webhooks/clerk.webhook.js";
 import authRoutes from "./routes/auth.route.js";
+import messageRoutes from "./routes/message.route.js";
 
 
 
@@ -37,6 +38,7 @@ app.get("/health",(req,res)=>{
 });
 
 app.use("/api/auth",authRoutes);
+app.use("/api/messages",messageRoutes);
 
 //if PUBLIC DIR exitst or not check
 if(fs.existsSync(publicDir)){

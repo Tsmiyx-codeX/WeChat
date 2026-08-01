@@ -1,5 +1,5 @@
 import { getAuth } from "@clerk/express";
-import User from "../models/user.model.js";
+import User from "../models/User.model.js";
 
 export async function protectRoute(req, res, next) { //nxt is bez after protect method other function will run
   try {
