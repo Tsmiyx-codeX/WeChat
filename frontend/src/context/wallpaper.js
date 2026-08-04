@@ -1,4 +1,3 @@
-//how wallaper will be selected and chnged the screen based on tht wallaper
 import { createContext, useContext } from "react";
 
 export const WallpaperContext = createContext(null);

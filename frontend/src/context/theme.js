@@ -15,7 +15,6 @@ export function applyThemePresetToDocument(presetId) {
   document.documentElement.setAttribute("data-theme-preset", id);
 }
 
-
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
