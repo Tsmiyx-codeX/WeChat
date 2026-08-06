@@ -10,15 +10,13 @@ export async function protectRoute(req, res, next) { //nxt is bez after protect 
       return;
     }
 
-    const user = await User.findOne({ clerkId: userId }); //take user frm databse and pass clerk id
+    console.log("Clerk userId from request:", userId);
 
-    console.log("Clerk ID:", req.auth.userId);
+const user = await User.findOne({ clerkId: userId });
 
-const user = await User.findOne({
-  clerkId: req.auth.userId
-});
+console.log("User found in Mongo:", user); //take user frm databse and pass clerk id
 
-console.log("Mongo User:", user);
+    
 
     if (!user) {
       res.status(404).json({ message: "User profile is not synced yet" });
