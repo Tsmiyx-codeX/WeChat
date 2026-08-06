@@ -10,11 +10,13 @@ export async function protectRoute(req, res, next) { //nxt is bez after protect 
       return;
     }
 
-    console.log("Clerk userId from request:", userId);
+   const { userId } = getAuth(req);
+
+console.log("CLERK USER ID:", userId);
 
 const user = await User.findOne({ clerkId: userId });
 
-console.log("User found in Mongo:", user); //take user frm databse and pass clerk id
+console.log("MONGO USER:", user); //take user frm databse and pass clerk id
 
     
 
