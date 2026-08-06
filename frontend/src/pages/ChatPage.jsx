@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import ChatSidebar from "../components/chat/ChatSidebar";
 import { ChatHeader } from "../components/chat/ChatHeader";
 import { MessageList } from "../components/chat/MessageList";
-import { ChatComposer } from "../components/chat/ChatComposer";
+import { ChatComposer } from "../components/chat/ChatComposer"; //KeyBoard sound effect for typing and sending messages
 
 function ChatPage() {
   const { frameStyle } = useWallpaper();
@@ -46,7 +46,7 @@ function ChatPage() {
           <ChatHeader />
           <MessageList />
 
-          {activeConversation ? <ChatComposer /> : null}
+          {activeConversation ? <ChatComposer /> : null} 
         </div>
       </div>
     </div>
