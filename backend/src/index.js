@@ -35,9 +35,7 @@ app.use(clerkMiddleware());
 app.get("/health",(req,res)=>{
     res.status(200).json({ ok: true });
 });
-app.get("/test", (req,res)=>{
-    res.json({message:"backend working"});
-});
+
 
 app.use("/api/auth",authRoutes);
 app.use("/api/messages",messageRoutes);
