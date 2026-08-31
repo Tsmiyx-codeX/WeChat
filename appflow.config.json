@@ -1,0 +1,9 @@
+{
+  "apps": [
+    {
+      "appId": "247b78c7",
+      "root": "frontend",
+      "androidPath": "android"
+    }
+  ]
+}
