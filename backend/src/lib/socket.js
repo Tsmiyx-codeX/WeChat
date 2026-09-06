@@ -5,28 +5,62 @@ import { Server } from "socket.io";
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
+const allowedOrigin =
+  process.env.FRONTEND_URL || "http://localhost:5173";
 
-const io = new Server(server, { cors: { origin: [allowedOrigin] } });
+const io = new Server(server, {
+  cors: {
+    origin: [allowedOrigin],
+  },
+});
 
 function getReceiverSocketId(userId) {
   return userSocketMap[userId];
 }
 
-// online users map = { userId: socketId }
 const userSocketMap = {};
 
 io.on("connection", (socket) => {
   const userId = socket.handshake.query.userId;
 
-  if (userId) userSocketMap[userId] = socket.id;
+  console.log("User connected:", userId);
 
-  // io.emit() sends event to everyone - broadcast
+  if (userId) {
+    userSocketMap[userId] = socket.id;
+  }
+
+  // Send online users
   io.emit("getOnlineUsers", Object.keys(userSocketMap));
 
-  // socket.on is used to listen for events
+  // Typing
+  socket.on("typing", ({ receiverId }) => {
+    const receiverSocketId = getReceiverSocketId(receiverId);
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("userTyping", {
+        userId,
+      });
+    }
+  });
+
+  // Stop typing
+  socket.on("stopTyping", ({ receiverId }) => {
+    const receiverSocketId = getReceiverSocketId(receiverId);
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("userStopTyping", {
+        userId,
+      });
+    }
+  });
+
   socket.on("disconnect", () => {
-    if (userId) delete userSocketMap[userId];
+    console.log("User disconnected:", userId);
+
+    if (userId) {
+      delete userSocketMap[userId];
+    }
+
     io.emit("getOnlineUsers", Object.keys(userSocketMap));
   });
 });
