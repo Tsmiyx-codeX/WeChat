@@ -1,10 +1,18 @@
-import { View, Text, Pressable, Image, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  Image,
+  StyleSheet,
+} from "react-native";
 
 type User = {
   name: string;
   avatarUrl?: string;
   initials: string;
   isOnline?: boolean;
+  lastMessage?: string;
+  lastMessageAt?: string;
 };
 
 type Props = {
@@ -13,7 +21,24 @@ type Props = {
   onSelect: () => void;
 };
 
-export function ConversationRow({ user, selected, onSelect }: Props) {
+export function ConversationRow({
+  user,
+  selected,
+  onSelect,
+}: Props) {
+
+  // Format message time
+  const formatTime = (date?: string) => {
+    if (!date) return "";
+
+    const messageDate = new Date(date);
+
+    return messageDate.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <Pressable
       onPress={onSelect}
@@ -22,6 +47,8 @@ export function ConversationRow({ user, selected, onSelect }: Props) {
         selected && styles.selected,
       ]}
     >
+
+      {/* Avatar */}
       <View>
         {user.avatarUrl ? (
           <Image
@@ -36,17 +63,44 @@ export function ConversationRow({ user, selected, onSelect }: Props) {
           </View>
         )}
 
-        {user.isOnline && <View style={styles.online} />}
+        {user.isOnline && (
+          <View style={styles.online} />
+        )}
       </View>
 
-      <Text style={styles.name} numberOfLines={1}>
-        {user.name}
+
+      {/* Name + Last Message */}
+      <View style={styles.content}>
+
+        <Text
+          style={styles.name}
+          numberOfLines={1}
+        >
+          {user.name}
+        </Text>
+
+        <Text
+          style={styles.lastMessage}
+          numberOfLines={1}
+        >
+          {user.lastMessage || "No messages yet"}
+        </Text>
+
+      </View>
+
+
+      {/* Time */}
+      <Text style={styles.time}>
+        {formatTime(user.lastMessageAt)}
       </Text>
+
     </Pressable>
   );
 }
 
+
 const styles = StyleSheet.create({
+
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -93,11 +147,27 @@ const styles = StyleSheet.create({
     borderColor: "#0F172A",
   },
 
-  name: {
+  content: {
     flex: 1,
+    marginLeft: 12,
+  },
+
+  name: {
     color: "white",
     fontSize: 15,
     fontWeight: "600",
-    marginLeft: 12,
   },
+
+  lastMessage: {
+    color: "#94A3B8",
+    fontSize: 13,
+    marginTop: 4,
+  },
+
+  time: {
+    color: "#94A3B8",
+    fontSize: 12,
+    marginLeft: 8,
+  },
+
 });

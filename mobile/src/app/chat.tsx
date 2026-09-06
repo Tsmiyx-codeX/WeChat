@@ -1,8 +1,6 @@
 import {
   View,
   Text,
-  FlatList,
-  Image,
   TouchableOpacity,
 } from "react-native";
 import { useAuth } from "@clerk/expo";
@@ -10,6 +8,10 @@ import { useClerkAxios } from "../lib/clerkAxios";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import socket from "../lib/socket";
+
+import ChatList from "../components/chat/ChatList";
+import UserList from "../components/chat/UserList";
+import SearchBar from "../components/chat/SearchBar";
 
 type User = {
   _id: string;
@@ -23,9 +25,15 @@ export default function Chat() {
   const axios = useClerkAxios();
 
   const [users, setUsers] = useState<User[]>([]);
+  const [chats, setChats] = useState<User[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
 
-  // Get users
+  const [activeTab, setActiveTab] =
+    useState<"chats" | "users">("chats");
+
+  const [search, setSearch] = useState("");
+
+  // Get all users
   useEffect(() => {
     if (!isSignedIn) return;
 
@@ -35,7 +43,27 @@ export default function Chat() {
         setUsers(res.data);
       })
       .catch((error) => {
-        console.log("API ERROR:", error.message);
+        console.log(
+          "USERS API ERROR:",
+          error.message
+        );
+      });
+  }, [isSignedIn]);
+
+  // Get previous chats
+  useEffect(() => {
+    if (!isSignedIn) return;
+
+    axios
+      .get("/messages/conversations")
+      .then((res) => {
+        setChats(res.data);
+      })
+      .catch((error) => {
+        console.log(
+          "CHATS API ERROR:",
+          error.message
+        );
       });
   }, [isSignedIn]);
 
@@ -52,13 +80,23 @@ export default function Chat() {
     socket.connect();
 
     socket.on("connect", () => {
-      console.log("SOCKET CONNECTED:", socket.id);
+      console.log(
+        "SOCKET CONNECTED:",
+        socket.id
+      );
     });
 
-    socket.on("getOnlineUsers", (onlineUsers) => {
-      console.log("ONLINE USERS:", onlineUsers);
-      setOnlineUsers(onlineUsers);
-    });
+    socket.on(
+      "getOnlineUsers",
+      (onlineUsers: string[]) => {
+        console.log(
+          "ONLINE USERS:",
+          onlineUsers
+        );
+
+        setOnlineUsers(onlineUsers);
+      }
+    );
 
     return () => {
       socket.off("connect");
@@ -68,30 +106,46 @@ export default function Chat() {
   }, [isSignedIn, userId]);
 
   // Logout
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     try {
       socket.disconnect();
+
       await signOut();
+
       router.replace("/");
     } catch (error) {
-      console.log("LOGOUT ERROR:", error);
+      console.log(
+        "LOGOUT ERROR:",
+        error
+      );
     }
   };
 
   // Open conversation
-  const openChat = (user: User) => {
-  const isOnline = onlineUsers.includes(user._id);
+  const openChat = (user: User): void => {
+    const isOnline =
+      onlineUsers.includes(user._id);
 
-  router.push({
-    pathname: "/conversation",
-    params: {
-      userId: user._id,
-      name: user.fullName,
-      profilePic: user.profilePic,
-      isOnline: isOnline ? "true" : "false",
-    },
-  });
-};
+    router.push({
+      pathname: "/conversation",
+      params: {
+        userId: user._id,
+        name: user.fullName,
+        profilePic: user.profilePic,
+        isOnline: isOnline
+          ? "true"
+          : "false",
+      },
+    });
+  };
+
+  // Search users
+  const filteredUsers = users.filter((user) =>
+    user.fullName
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
+
   return (
     <View
       style={{
@@ -101,6 +155,7 @@ export default function Chat() {
       }}
     >
       {/* Header */}
+
       <View
         style={{
           flexDirection: "row",
@@ -131,6 +186,7 @@ export default function Chat() {
         </View>
 
         {/* Logout */}
+
         <TouchableOpacity
           onPress={handleLogout}
           activeOpacity={0.7}
@@ -153,86 +209,98 @@ export default function Chat() {
         </TouchableOpacity>
       </View>
 
-      {/* Users */}
-      <FlatList
-        data={users}
-        keyExtractor={(item) => item._id}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => {
-          const isOnline = onlineUsers.includes(item._id);
+      {/* Tabs */}
 
-          return (
-            <TouchableOpacity
-              onPress={() => openChat(item)}
-              activeOpacity={0.7}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingVertical: 14,
-                borderBottomWidth: 1,
-                borderBottomColor: "#334155",
-              }}
-            >
-              {/* Profile picture */}
-              <View style={{ position: "relative" }}>
-                <Image
-                  source={{ uri: item.profilePic }}
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 26,
-                  }}
-                />
-
-                {/* Online status dot */}
-                <View
-                  style={{
-                    position: "absolute",
-                    bottom: 1,
-                    right: 1,
-                    width: 14,
-                    height: 14,
-                    borderRadius: 7,
-                    backgroundColor: isOnline
-                      ? "#22C55E"
-                      : "#64748B",
-                    borderWidth: 2,
-                    borderColor: "#0F172A",
-                  }}
-                />
-              </View>
-
-              {/* User information */}
-              <View
-                style={{
-                  marginLeft: 15,
-                  flex: 1,
-                }}
-              >
-                <Text
-                  style={{
-                    color: "white",
-                    fontSize: 17,
-                    fontWeight: "600",
-                  }}
-                >
-                  {item.fullName}
-                </Text>
-
-                <Text
-                  style={{
-                    color: isOnline ? "#22C55E" : "#94A3B8",
-                    marginTop: 5,
-                    fontSize: 14,
-                  }}
-                >
-                  {isOnline ? "Online" : "Offline"}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
+      <View
+        style={{
+          flexDirection: "row",
+          backgroundColor: "#1E293B",
+          borderRadius: 12,
+          padding: 4,
+          marginBottom: 15,
         }}
-      />
+      >
+        {/* Chats */}
+
+        <TouchableOpacity
+          onPress={() =>
+            setActiveTab("chats")
+          }
+          style={{
+            flex: 1,
+            paddingVertical: 11,
+            borderRadius: 9,
+            backgroundColor:
+              activeTab === "chats"
+                ? "#334155"
+                : "transparent",
+          }}
+        >
+          <Text
+            style={{
+              textAlign: "center",
+              color: "white",
+              fontWeight: "600",
+            }}
+          >
+            💬 Chats
+          </Text>
+        </TouchableOpacity>
+
+        {/* Users */}
+
+        <TouchableOpacity
+          onPress={() =>
+            setActiveTab("users")
+          }
+          style={{
+            flex: 1,
+            paddingVertical: 11,
+            borderRadius: 9,
+            backgroundColor:
+              activeTab === "users"
+                ? "#334155"
+                : "transparent",
+          }}
+        >
+          <Text
+            style={{
+              textAlign: "center",
+              color: "white",
+              fontWeight: "600",
+            }}
+          >
+            👥 Users
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Search */}
+
+      {activeTab === "users" && (
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+        />
+      )}
+
+      {/* Content */}
+
+      <View style={{ flex: 1 }}>
+        {activeTab === "chats" ? (
+          <ChatList
+            users={chats}
+            onlineUsers={onlineUsers}
+            onUserPress={openChat}
+          />
+        ) : (
+          <UserList
+            users={filteredUsers}
+            onlineUsers={onlineUsers}
+            onUserPress={openChat}
+          />
+        )}
+      </View>
     </View>
   );
 }

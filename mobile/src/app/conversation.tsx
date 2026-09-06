@@ -1,3 +1,7 @@
+// ============================================================
+// IMPORTS
+// ============================================================
+
 import {
   View,
   Text,
@@ -8,19 +12,29 @@ import {
   KeyboardAvoidingView,
   Platform,
   Modal,
+  useWindowDimensions,
 } from "react-native";
 
 import { useLocalSearchParams, router } from "expo-router";
+
 import { useClerkAxios } from "../lib/clerkAxios";
+
 import { useAuth } from "@clerk/expo";
+
 import { useEffect, useState } from "react";
+
 import * as ImagePicker from "expo-image-picker";
+
 import { VideoView, useVideoPlayer } from "expo-video";
+
 import socket from "../lib/socket";
 
-// =========================
+import { EmojiKeyboard } from "rn-emoji-keyboard";
+
+
+// ============================================================
 // VIDEO COMPONENT
-// =========================
+// ============================================================
 
 function ChatVideo({
   videoUrl,
@@ -56,7 +70,16 @@ function ChatVideo({
   );
 }
 
+
+// ============================================================
+// MAIN CONVERSATION
+// ============================================================
+
 export default function Conversation() {
+  // ==========================================================
+  // GET CHAT USER DATA
+  // ==========================================================
+
   const {
     userId,
     name,
@@ -64,35 +87,97 @@ export default function Conversation() {
     isOnline: initialOnline,
   } = useLocalSearchParams();
 
+
+  // ==========================================================
+  // SCREEN WIDTH
+  // ==========================================================
+
+  const { width: screenWidth } = useWindowDimensions();
+
+
+  // ==========================================================
+  // RESPONSIVE BREAKPOINT
+  // ==========================================================
+
+  const isMobile = screenWidth < 500;
+
+
+  // ==========================================================
+  // RESPONSIVE MEDIA SIZE
+  // ==========================================================
+
+  const bubbleMaxWidth = isMobile
+    ? screenWidth * 0.86
+    : screenWidth * 0.78;
+
+  const mediaWidth = Math.min(
+    230,
+    bubbleMaxWidth - 12
+  );
+
+  const mediaHeight = mediaWidth;
+
+  const videoWidth = Math.min(
+    230,
+    bubbleMaxWidth - 12
+  );
+
+  const videoHeight = videoWidth * 0.68;
+
+
+  // ==========================================================
+  // CHAT STATES
+  // ==========================================================
+
   const [isUserOnline, setIsUserOnline] = useState(
     initialOnline === "true"
   );
 
   const [isTyping, setIsTyping] = useState(false);
+
   const [messages, setMessages] = useState<any[]>([]);
+
   const [text, setText] = useState("");
+
   const [sendingMedia, setSendingMedia] = useState(false);
 
-  // =========================
-  // FULL SCREEN IMAGE
-  // =========================
+
+  // ==========================================================
+  // EMOJI PICKER
+  // ==========================================================
+
+  const [showEmojiPicker, setShowEmojiPicker] =
+    useState(false);
+
+
+  // ==========================================================
+  // FULLSCREEN IMAGE
+  // ==========================================================
 
   const [fullScreenImage, setFullScreenImage] =
     useState<string | null>(null);
 
-  // =========================
-  // FULL SCREEN VIDEO
-  // =========================
+
+  // ==========================================================
+  // FULLSCREEN VIDEO
+  // ==========================================================
 
   const [fullScreenVideo, setFullScreenVideo] =
     useState<string | null>(null);
 
+
+  // ==========================================================
+  // CLERK + AXIOS
+  // ==========================================================
+
   const { userId: myUserId } = useAuth();
+
   const axios = useClerkAxios();
 
-  // =========================
+
+  // ==========================================================
   // GET OLD MESSAGES
-  // =========================
+  // ==========================================================
 
   useEffect(() => {
     if (!userId) return;
@@ -100,25 +185,33 @@ export default function Conversation() {
     axios
       .get(`/messages/${userId}`)
       .then((res) => {
-        console.log("OLD MESSAGES:", res.data);
+        console.log(
+          "OLD MESSAGES:",
+          res.data
+        );
+
         setMessages(res.data);
       })
       .catch((error) => {
         console.log(
           "MESSAGE ERROR:",
-          error.response?.data || error.message
+          error.response?.data ||
+            error.message
         );
       });
   }, [userId]);
 
-  // =========================
-  // SOCKET
-  // =========================
+
+  // ==========================================================
+  // SOCKET CONNECTION
+  // ==========================================================
 
   useEffect(() => {
     if (!myUserId || !userId) return;
 
-    console.log("CONNECTING CHAT SOCKET...");
+    console.log(
+      "CONNECTING CHAT SOCKET..."
+    );
 
     socket.io.opts.query = {
       userId: myUserId,
@@ -126,181 +219,315 @@ export default function Conversation() {
 
     socket.connect();
 
+
+    // ========================================================
     // ONLINE USERS
-    socket.on("getOnlineUsers", (onlineUsers) => {
-      console.log("CHAT ONLINE USERS:", onlineUsers);
+    // ========================================================
 
-      setIsUserOnline(onlineUsers.includes(userId));
-    });
+    socket.on(
+      "getOnlineUsers",
+      (onlineUsers) => {
+        console.log(
+          "CHAT ONLINE USERS:",
+          onlineUsers
+        );
 
-    // TYPING
-    socket.on("userTyping", ({ userId: typingUserId }) => {
-      if (typingUserId === userId) {
-        setIsTyping(true);
+        setIsUserOnline(
+          onlineUsers.includes(userId)
+        );
       }
-    });
+    );
 
-    // STOP TYPING
-    socket.on("userStopTyping", ({ userId: typingUserId }) => {
-      if (typingUserId === userId) {
-        setIsTyping(false);
+
+    // ========================================================
+    // USER TYPING
+    // ========================================================
+
+    socket.on(
+      "userTyping",
+      ({ userId: typingUserId }) => {
+        if (
+          typingUserId === userId
+        ) {
+          setIsTyping(true);
+        }
       }
-    });
+    );
 
+
+    // ========================================================
+    // USER STOP TYPING
+    // ========================================================
+
+    socket.on(
+      "userStopTyping",
+      ({ userId: typingUserId }) => {
+        if (
+          typingUserId === userId
+        ) {
+          setIsTyping(false);
+        }
+      }
+    );
+
+
+    // ========================================================
     // NEW MESSAGE
-    socket.on("newMessage", (message) => {
-      console.log(
-        "NEW MESSAGE:",
-        JSON.stringify(message, null, 2)
-      );
+    // ========================================================
 
-      if (message.senderId === userId) {
-        setMessages((prev) => [...prev, message]);
+    socket.on(
+      "newMessage",
+      (message) => {
+        console.log(
+          "NEW MESSAGE:",
+          JSON.stringify(
+            message,
+            null,
+            2
+          )
+        );
+
+        if (
+          message.senderId === userId
+        ) {
+          setMessages(
+            (prev) => [
+              ...prev,
+              message,
+            ]
+          );
+        }
       }
-    });
+    );
+
+
+    // ========================================================
+    // CLEANUP
+    // ========================================================
 
     return () => {
-      socket.off("getOnlineUsers");
-      socket.off("userTyping");
-      socket.off("userStopTyping");
-      socket.off("newMessage");
+      socket.off(
+        "getOnlineUsers"
+      );
+
+      socket.off(
+        "userTyping"
+      );
+
+      socket.off(
+        "userStopTyping"
+      );
+
+      socket.off(
+        "newMessage"
+      );
 
       socket.disconnect();
     };
-  }, [myUserId, userId]);
+  }, [
+    myUserId,
+    userId,
+  ]);
 
-  // =========================
-  // TYPING
-  // =========================
 
-  const handleTyping = (value: string) => {
+  // ==========================================================
+  // HANDLE TYPING
+  // ==========================================================
+
+  const handleTyping = (
+    value: string
+  ) => {
     setText(value);
 
     if (!userId) return;
 
-    if (value.trim().length > 0) {
-      socket.emit("typing", {
-        receiverId: userId,
-      });
+    if (
+      value.trim().length > 0
+    ) {
+      socket.emit(
+        "typing",
+        {
+          receiverId: userId,
+        }
+      );
     } else {
-      socket.emit("stopTyping", {
-        receiverId: userId,
-      });
+      socket.emit(
+        "stopTyping",
+        {
+          receiverId: userId,
+        }
+      );
     }
   };
 
-  // =========================
-  // SEND TEXT
-  // =========================
+
+  // ==========================================================
+  // SEND TEXT MESSAGE
+  // ==========================================================
 
   const sendMessage = async () => {
-    if (!text.trim() || !userId) return;
+    if (
+      !text.trim() ||
+      !userId
+    ) {
+      return;
+    }
 
     try {
-      const res = await axios.post(
-        `/messages/send/${userId}`,
-        {
-          text: text.trim(),
-        }
-      );
+      const res =
+        await axios.post(
+          `/messages/send/${userId}`,
+          {
+            text: text.trim(),
+          }
+        );
 
       console.log(
         "TEXT RESPONSE:",
-        JSON.stringify(res.data, null, 2)
+        JSON.stringify(
+          res.data,
+          null,
+          2
+        )
       );
 
-      setMessages((prev) => [...prev, res.data]);
+      setMessages(
+        (prev) => [
+          ...prev,
+          res.data,
+        ]
+      );
 
       setText("");
 
-      socket.emit("stopTyping", {
-        receiverId: userId,
-      });
+      setShowEmojiPicker(false);
+
+      socket.emit(
+        "stopTyping",
+        {
+          receiverId: userId,
+        }
+      );
     } catch (error: any) {
       console.log(
         "SEND ERROR:",
-        error.response?.data || error.message
+        error.response?.data ||
+          error.message
       );
     }
   };
 
-  // =========================
+
+  // ==========================================================
   // PICK IMAGE / VIDEO
-  // =========================
+  // ==========================================================
 
   const pickMedia = async () => {
     if (!userId) return;
 
     try {
-      // REQUEST PERMISSION
       const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+        await ImagePicker
+          .requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        console.log("MEDIA PERMISSION DENIED");
+        console.log(
+          "MEDIA PERMISSION DENIED"
+        );
+
         return;
       }
 
-      // OPEN GALLERY
       const result =
-        await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ["images", "videos"],
-          allowsEditing: false,
-          quality: 0.8,
-        });
+        await ImagePicker
+          .launchImageLibraryAsync({
+            mediaTypes: [
+              "images",
+              "videos",
+            ],
+            allowsEditing: false,
+            quality: 0.8,
+          });
 
       if (result.canceled) {
-        console.log("MEDIA PICKER CANCELLED");
+        console.log(
+          "MEDIA PICKER CANCELLED"
+        );
+
         return;
       }
 
-      const asset = result.assets[0];
+      const asset =
+        result.assets[0];
 
       if (!asset?.uri) {
-        console.log("NO MEDIA URI");
+        console.log(
+          "NO MEDIA URI"
+        );
+
         return;
       }
 
-      console.log("SELECTED MEDIA:", asset);
+      console.log(
+        "SELECTED MEDIA:",
+        asset
+      );
 
       setSendingMedia(true);
 
-      // =========================
-      // FILE INFO
-      // =========================
-
-      const isVideo = asset.type === "video";
+      const isVideo =
+        asset.type === "video";
 
       const fileName =
         asset.fileName ||
         `media-${Date.now()}.${
-          isVideo ? "mp4" : "jpg"
+          isVideo
+            ? "mp4"
+            : "jpg"
         }`;
 
       const mimeType =
         asset.mimeType ||
-        (isVideo
-          ? "video/mp4"
-          : "image/jpeg");
+        (
+          isVideo
+            ? "video/mp4"
+            : "image/jpeg"
+        );
 
-      console.log("FILE NAME:", fileName);
-      console.log("MIME TYPE:", mimeType);
-      console.log("PLATFORM:", Platform.OS);
+      console.log(
+        "FILE NAME:",
+        fileName
+      );
 
-      // =========================
-      // FORM DATA
-      // =========================
+      console.log(
+        "MIME TYPE:",
+        mimeType
+      );
 
-      const formData = new FormData();
+      console.log(
+        "PLATFORM:",
+        Platform.OS
+      );
 
-      // =========================
+      const formData =
+        new FormData();
+
+
+      // ======================================================
       // WEB
-      // =========================
+      // ======================================================
 
-      if (Platform.OS === "web") {
-        console.log("WEB MEDIA UPLOAD");
+      if (
+        Platform.OS === "web"
+      ) {
+        console.log(
+          "WEB MEDIA UPLOAD"
+        );
 
-        const response = await fetch(asset.uri);
+        const response =
+          await fetch(
+            asset.uri
+          );
 
         if (!response.ok) {
           throw new Error(
@@ -308,12 +535,16 @@ export default function Conversation() {
           );
         }
 
-        const blob = await response.blob();
+        const blob =
+          await response.blob();
 
-        console.log("BLOB CREATED:", {
-          size: blob.size,
-          type: blob.type,
-        });
+        console.log(
+          "BLOB CREATED:",
+          {
+            size: blob.size,
+            type: blob.type,
+          }
+        );
 
         formData.append(
           "media",
@@ -322,12 +553,15 @@ export default function Conversation() {
         );
       }
 
-      // =========================
+
+      // ======================================================
       // ANDROID / IOS
-      // =========================
+      // ======================================================
 
       else {
-        console.log("NATIVE MEDIA UPLOAD");
+        console.log(
+          "NATIVE MEDIA UPLOAD"
+        );
 
         formData.append(
           "media",
@@ -339,27 +573,36 @@ export default function Conversation() {
         );
       }
 
-      console.log("FORM DATA CREATED");
-
-      // =========================
-      // SEND TO BACKEND
-      // =========================
-
-      const res = await axios.post(
-        `/messages/send/${userId}`,
-        formData
+      console.log(
+        "FORM DATA CREATED"
       );
+
+
+      // ======================================================
+      // SEND MEDIA
+      // ======================================================
+
+      const res =
+        await axios.post(
+          `/messages/send/${userId}`,
+          formData
+        );
 
       console.log(
         "MEDIA RESPONSE:",
-        JSON.stringify(res.data, null, 2)
+        JSON.stringify(
+          res.data,
+          null,
+          2
+        )
       );
 
-      // ADD MESSAGE TO CHAT
-      setMessages((prev) => [
-        ...prev,
-        res.data,
-      ]);
+      setMessages(
+        (prev) => [
+          ...prev,
+          res.data,
+        ]
+      );
     } catch (error: any) {
       console.log(
         "MEDIA SEND ERROR:",
@@ -376,14 +619,16 @@ export default function Conversation() {
     }
   };
 
-  // =========================
+
+  // ==========================================================
   // UI
-  // =========================
+  // ==========================================================
 
   return (
     <KeyboardAvoidingView
       style={{
         flex: 1,
+        width: "100%",
         backgroundColor: "#0F172A",
       }}
       behavior={
@@ -392,13 +637,18 @@ export default function Conversation() {
           : undefined
       }
     >
-      {/* ================= HEADER ================= */}
+
+      {/* ======================================================
+          HEADER
+          ====================================================== */}
 
       <View
         style={{
+          width: "100%",
           flexDirection: "row",
           alignItems: "center",
-          paddingHorizontal: 18,
+          paddingHorizontal:
+            isMobile ? 12 : 18,
           paddingTop: 55,
           paddingBottom: 16,
           backgroundColor: "#111827",
@@ -406,73 +656,104 @@ export default function Conversation() {
           borderBottomColor: "#1E293B",
         }}
       >
+
         {/* BACK */}
 
         <TouchableOpacity
-          onPress={() => router.replace("/chat")}
+          onPress={() =>
+            router.replace("/chat")
+          }
           style={{
-            width: 42,
-            height: 42,
-            borderRadius: 21,
-            backgroundColor: "#1E293B",
-            justifyContent: "center",
-            alignItems: "center",
+            width:
+              isMobile ? 38 : 42,
+            height:
+              isMobile ? 38 : 42,
+            borderRadius:
+              isMobile ? 19 : 21,
+            backgroundColor:
+              "#1E293B",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
           }}
         >
           <Text
             style={{
               color: "white",
-              fontSize: 25,
+              fontSize:
+                isMobile ? 23 : 25,
             }}
           >
             ‹
           </Text>
         </TouchableOpacity>
 
+
         {/* AVATAR */}
 
-        <View style={{ marginLeft: 12 }}>
+        <View
+          style={{
+            marginLeft:
+              isMobile ? 8 : 12,
+          }}
+        >
           <Image
             source={{
               uri:
-                typeof profilePic === "string"
+                typeof profilePic ===
+                "string"
                   ? profilePic
                   : "https://via.placeholder.com/100",
             }}
             style={{
-              width: 46,
-              height: 46,
-              borderRadius: 23,
+              width:
+                isMobile ? 42 : 46,
+              height:
+                isMobile ? 42 : 46,
+              borderRadius:
+                isMobile ? 21 : 23,
             }}
           />
 
-          {/* ONLINE DOT */}
-
           <View
             style={{
-              position: "absolute",
+              position:
+                "absolute",
               right: 0,
               bottom: 0,
-              width: 13,
-              height: 13,
-              borderRadius: 7,
+              width: 12,
+              height: 12,
+              borderRadius: 6,
               backgroundColor:
                 isUserOnline
                   ? "#22C55E"
                   : "#64748B",
               borderWidth: 2,
-              borderColor: "#111827",
+              borderColor:
+                "#111827",
             }}
           />
         </View>
 
+
         {/* NAME */}
 
-        <View style={{ marginLeft: 12 }}>
+        <View
+          style={{
+            marginLeft:
+              isMobile ? 8 : 12,
+            flex: 1,
+            minWidth: 0,
+          }}
+        >
           <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
             style={{
               color: "white",
-              fontSize: 18,
+              fontSize:
+                isMobile ? 16 : 18,
               fontWeight: "700",
             }}
           >
@@ -481,10 +762,12 @@ export default function Conversation() {
 
           <Text
             style={{
-              color: isUserOnline
-                ? "#22C55E"
-                : "#64748B",
-              fontSize: 13,
+              color:
+                isUserOnline
+                  ? "#22C55E"
+                  : "#64748B",
+              fontSize:
+                isMobile ? 12 : 13,
               marginTop: 2,
             }}
           >
@@ -496,64 +779,101 @@ export default function Conversation() {
         </View>
       </View>
 
-      {/* ================= CHAT ================= */}
+
+      {/* ======================================================
+          CHAT LIST
+          ====================================================== */}
 
       <FlatList
         data={messages}
-        keyExtractor={(item, index) =>
-          item._id || index.toString()
+        keyExtractor={(
+          item,
+          index
+        ) =>
+          item._id ||
+          index.toString()
         }
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingVertical: 20,
+        style={{
+          flex: 1,
+          width: "100%",
         }}
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal:
+            isMobile ? 10 : 16,
+          paddingVertical: 20,
+          alignSelf: "stretch",
+        }}
+        showsVerticalScrollIndicator={
+          false
+        }
+
         renderItem={({ item }) => {
           const isMine =
             item.senderId !== userId;
 
           const imageUrl =
-            typeof item.image === "string"
+            typeof item.image ===
+            "string"
               ? item.image
               : null;
 
           const videoUrl =
-            typeof item.video === "string"
+            typeof item.video ===
+            "string"
               ? item.video
               : null;
 
           return (
             <View
               style={{
-                alignItems: isMine
-                  ? "flex-end"
-                  : "flex-start",
+                width: "100%",
+                alignItems:
+                  isMine
+                    ? "flex-end"
+                    : "flex-start",
                 marginBottom: 12,
               }}
             >
+
+              {/* MESSAGE BUBBLE */}
+
               <View
                 style={{
-                  backgroundColor: isMine
-                    ? "#2563EB"
-                    : "#1E293B",
+                  backgroundColor:
+                    isMine
+                      ? "#2563EB"
+                      : "#1E293B",
 
                   paddingHorizontal:
-                    imageUrl || videoUrl
+                    imageUrl ||
+                    videoUrl
                       ? 6
-                      : 15,
+                      : isMobile
+                        ? 12
+                        : 15,
 
                   paddingVertical:
-                    imageUrl || videoUrl
+                    imageUrl ||
+                    videoUrl
                       ? 6
-                      : 11,
+                      : isMobile
+                        ? 9
+                        : 11,
 
                   borderRadius: 18,
 
-                  maxWidth: "78%",
+                  maxWidth:
+                    isMobile
+                      ? "86%"
+                      : "78%",
+
+                  minWidth: 0,
+
+                  overflow: "hidden",
                 }}
               >
-                {/* ================= IMAGE ================= */}
+
+                {/* IMAGE */}
 
                 {imageUrl && (
                   <TouchableOpacity
@@ -563,14 +883,24 @@ export default function Conversation() {
                         imageUrl
                       )
                     }
+                    style={{
+                      width:
+                        mediaWidth,
+                      maxWidth:
+                        "100%",
+                    }}
                   >
                     <Image
                       source={{
                         uri: imageUrl,
                       }}
                       style={{
-                        width: 230,
-                        height: 230,
+                        width:
+                          mediaWidth,
+                        height:
+                          mediaHeight,
+                        maxWidth:
+                          "100%",
                         borderRadius: 14,
                         backgroundColor:
                           "#334155",
@@ -580,7 +910,8 @@ export default function Conversation() {
                   </TouchableOpacity>
                 )}
 
-                {/* ================= VIDEO ================= */}
+
+                {/* VIDEO */}
 
                 {videoUrl && (
                   <TouchableOpacity
@@ -590,37 +921,62 @@ export default function Conversation() {
                         videoUrl
                       )
                     }
+                    style={{
+                      width:
+                        videoWidth,
+                      maxWidth:
+                        "100%",
+                    }}
                   >
                     <View
                       style={{
-                        width: 230,
-                        height: 180,
+                        width:
+                          videoWidth,
+                        height:
+                          videoHeight,
+                        maxWidth:
+                          "100%",
                         borderRadius: 14,
                         backgroundColor:
                           "#334155",
                         justifyContent:
                           "center",
-                        alignItems: "center",
+                        alignItems:
+                          "center",
                       }}
                     >
-                      {/* PLAY ICON */}
+
+                      {/* PLAY BUTTON */}
 
                       <View
                         style={{
-                          width: 58,
-                          height: 58,
-                          borderRadius: 29,
+                          width:
+                            isMobile
+                              ? 48
+                              : 58,
+                          height:
+                            isMobile
+                              ? 48
+                              : 58,
+                          borderRadius:
+                            isMobile
+                              ? 24
+                              : 29,
                           backgroundColor:
                             "rgba(0,0,0,0.65)",
                           justifyContent:
                             "center",
-                          alignItems: "center",
+                          alignItems:
+                            "center",
                         }}
                       >
                         <Text
                           style={{
                             color: "white",
-                            fontSize: 27,
+                            fontSize:
+                              isMobile
+                                ? 22
+                                : 27,
                             marginLeft: 3,
                           }}
                         >
@@ -631,8 +987,11 @@ export default function Conversation() {
                       <Text
                         style={{
                           color: "white",
-                          marginTop: 10,
-                          fontSize: 13,
+                          marginTop: 8,
+                          fontSize:
+                            isMobile
+                              ? 12
+                              : 13,
                         }}
                       >
                         Tap to play
@@ -641,43 +1000,53 @@ export default function Conversation() {
                   </TouchableOpacity>
                 )}
 
-                {/* ================= TEXT ================= */}
+
+                {/* TEXT */}
 
                 {item.text && (
-                  <View>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: 16,
-                        lineHeight: 22,
-                        marginTop:
-                          imageUrl || videoUrl
-                            ? 8
-                            : 0,
-                      }}
-                    >
-                      {item.text}
-                    </Text>
-                  </View>
+                  <Text
+                    style={{
+                      color: "white",
+                      fontSize:
+                        isMobile ? 15 : 16,
+                      lineHeight:
+                        isMobile ? 21 : 22,
+                      marginTop:
+                        imageUrl ||
+                        videoUrl
+                          ? 8
+                          : 0,
+                      flexShrink: 1,
+                    }}
+                  >
+                    {item.text}
+                  </Text>
                 )}
 
-                {/* ================= TIME + TICKS ================= */}
+
+                {/* TIME + DOUBLE TICKS */}
 
                 {item.createdAt && (
                   <View
                     style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "flex-end",
-                      alignSelf: "flex-end",
+                      flexDirection:
+                        "row",
+                      alignItems:
+                        "center",
+                      justifyContent:
+                        "flex-end",
+                      alignSelf:
+                        "flex-end",
                       marginTop: 5,
+                      maxWidth: "100%",
                     }}
                   >
                     <Text
                       style={{
-                        color: isMine
-                          ? "#BFDBFE"
-                          : "#94A3B8",
+                        color:
+                          isMine
+                            ? "#BFDBFE"
+                            : "#94A3B8",
                         fontSize: 10,
                       }}
                     >
@@ -686,22 +1055,25 @@ export default function Conversation() {
                       ).toLocaleTimeString(
                         [],
                         {
-                          hour: "2-digit",
-                          minute: "2-digit",
+                          hour:
+                            "2-digit",
+                          minute:
+                            "2-digit",
                         }
                       )}
                     </Text>
 
-                    {/* TICKS ONLY FOR MY MESSAGES */}
-
                     {isMine && (
                       <Text
                         style={{
-                          color: "#38BDF8",
+                          color:
+                            "#38BDF8",
                           fontSize: 11,
-                          fontWeight: "700",
+                          fontWeight:
+                            "700",
                           marginLeft: 5,
-                          letterSpacing: -2,
+                          letterSpacing:
+                            -2,
                         }}
                       >
                         ✓✓
@@ -715,12 +1087,16 @@ export default function Conversation() {
         }}
       />
 
-      {/* ================= TYPING ================= */}
+
+      {/* ======================================================
+          TYPING INDICATOR
+          ====================================================== */}
 
       {isTyping && (
         <View
           style={{
-            paddingHorizontal: 20,
+            paddingHorizontal:
+              isMobile ? 14 : 20,
             paddingBottom: 6,
           }}
         >
@@ -728,7 +1104,8 @@ export default function Conversation() {
             style={{
               color: "#94A3B8",
               fontSize: 13,
-              fontStyle: "italic",
+              fontStyle:
+                "italic",
             }}
           >
             {name} is typing...
@@ -736,86 +1113,211 @@ export default function Conversation() {
         </View>
       )}
 
-      {/* ================= INPUT ================= */}
+
+      {/* ======================================================
+          INLINE EMOJI KEYBOARD
+          ====================================================== */}
+
+      {showEmojiPicker && (
+        <View
+          style={{
+            width: "100%",
+            height:
+              isMobile ? 280 : 320,
+            backgroundColor:
+              "#111827",
+            overflow: "hidden",
+            borderTopWidth: 1,
+            borderTopColor:
+              "#1E293B",
+            flexShrink: 0,
+          }}
+        >
+          <EmojiKeyboard
+            onEmojiSelected={(emoji) => {
+              setText(
+                (prev) =>
+                  prev + emoji.emoji
+              );
+            }}
+            emojiSize={
+              isMobile ? 24 : 28
+            }
+            defaultHeight={
+              isMobile ? 280 : 320
+            }
+            expandable={false}
+            categoryPosition="top"
+            disableSafeArea
+          />
+        </View>
+      )}
+
+
+      {/* ======================================================
+          MESSAGE INPUT
+          ====================================================== */}
 
       <View
         style={{
+          width: "100%",
           flexDirection: "row",
           alignItems: "center",
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          backgroundColor: "#111827",
+          paddingHorizontal:
+            isMobile ? 8 : 14,
+          paddingVertical:
+            isMobile ? 8 : 12,
+          backgroundColor:
+            "#111827",
           borderTopWidth: 1,
-          borderTopColor: "#1E293B",
+          borderTopColor:
+            "#1E293B",
+          flexShrink: 0,
         }}
       >
-        {/* MEDIA */}
+
+        {/* ATTACHMENT BUTTON */}
 
         <TouchableOpacity
           onPress={pickMedia}
           disabled={sendingMedia}
           style={{
-            width: 45,
-            height: 45,
-            borderRadius: 23,
-            backgroundColor: "#1E293B",
-            justifyContent: "center",
-            alignItems: "center",
-            marginRight: 8,
+            width:
+              isMobile ? 38 : 45,
+            height:
+              isMobile ? 38 : 45,
+            borderRadius:
+              isMobile ? 19 : 23,
+            backgroundColor:
+              "#1E293B",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
+            marginRight:
+              isMobile ? 4 : 8,
+            flexShrink: 0,
           }}
         >
-          <Text style={{ fontSize: 21 }}>
+          <Text
+            style={{
+              fontSize:
+                isMobile ? 18 : 21,
+            }}
+          >
             {sendingMedia
               ? "⏳"
               : "📎"}
           </Text>
         </TouchableOpacity>
 
+
+        {/* EMOJI BUTTON */}
+
+        <TouchableOpacity
+          onPress={() =>
+            setShowEmojiPicker(
+              (prev) => !prev
+            )
+          }
+          activeOpacity={0.7}
+          style={{
+            width:
+              isMobile ? 38 : 45,
+            height:
+              isMobile ? 38 : 45,
+            borderRadius:
+              isMobile ? 19 : 23,
+            backgroundColor:
+              showEmojiPicker
+                ? "#334155"
+                : "#1E293B",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
+            marginRight:
+              isMobile ? 4 : 8,
+            flexShrink: 0,
+          }}
+        >
+          <Text
+            style={{
+              fontSize:
+                isMobile ? 18 : 21,
+            }}
+          >
+            😊
+          </Text>
+        </TouchableOpacity>
+
+
         {/* TEXT INPUT */}
 
         <View
           style={{
             flex: 1,
-            backgroundColor: "#1E293B",
+            minWidth: 0,
+            backgroundColor:
+              "#1E293B",
             borderRadius: 25,
-            paddingHorizontal: 17,
-            minHeight: 48,
-            justifyContent: "center",
+            paddingHorizontal:
+              isMobile ? 13 : 17,
+            minHeight:
+              isMobile ? 42 : 48,
+            justifyContent:
+              "center",
           }}
         >
           <TextInput
             value={text}
-            onChangeText={handleTyping}
+            onChangeText={
+              handleTyping
+            }
             placeholder="Type a message..."
             placeholderTextColor="#64748B"
             style={{
               color: "white",
-              fontSize: 15,
-              paddingVertical: 10,
+              fontSize:
+                isMobile ? 14 : 15,
+              paddingVertical:
+                isMobile ? 8 : 10,
+              minWidth: 0,
             }}
           />
         </View>
 
-        {/* SEND */}
+
+        {/* SEND BUTTON */}
 
         <TouchableOpacity
           onPress={sendMessage}
           activeOpacity={0.7}
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            backgroundColor: "#2563EB",
-            justifyContent: "center",
-            alignItems: "center",
-            marginLeft: 9,
+            width:
+              isMobile ? 42 : 48,
+            height:
+              isMobile ? 42 : 48,
+            borderRadius:
+              isMobile ? 21 : 24,
+            backgroundColor:
+              "#2563EB",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
+            marginLeft:
+              isMobile ? 5 : 9,
+            flexShrink: 0,
           }}
         >
           <Text
             style={{
               color: "white",
-              fontSize: 21,
-              fontWeight: "bold",
+              fontSize:
+                isMobile ? 18 : 21,
+              fontWeight:
+                "bold",
             }}
           >
             ➤
@@ -823,10 +1325,15 @@ export default function Conversation() {
         </TouchableOpacity>
       </View>
 
-      {/* ================= FULL SCREEN IMAGE ================= */}
+
+      {/* ======================================================
+          FULLSCREEN IMAGE MODAL
+          ====================================================== */}
 
       <Modal
-        visible={fullScreenImage !== null}
+        visible={
+          fullScreenImage !== null
+        }
         transparent={true}
         animationType="fade"
         onRequestClose={() =>
@@ -836,20 +1343,27 @@ export default function Conversation() {
         <View
           style={{
             flex: 1,
-            backgroundColor: "rgba(0,0,0,0.96)",
-            justifyContent: "center",
-            alignItems: "center",
+            backgroundColor:
+              "rgba(0,0,0,0.96)",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
           }}
         >
-          {/* CLOSE BUTTON */}
+
+          {/* CLOSE */}
 
           <TouchableOpacity
             onPress={() =>
-              setFullScreenImage(null)
+              setFullScreenImage(
+                null
+              )
             }
             activeOpacity={0.8}
             style={{
-              position: "absolute",
+              position:
+                "absolute",
               top: 50,
               right: 20,
               width: 45,
@@ -857,8 +1371,10 @@ export default function Conversation() {
               borderRadius: 23,
               backgroundColor:
                 "rgba(255,255,255,0.15)",
-              justifyContent: "center",
-              alignItems: "center",
+              justifyContent:
+                "center",
+              alignItems:
+                "center",
               zIndex: 10,
             }}
           >
@@ -866,19 +1382,22 @@ export default function Conversation() {
               style={{
                 color: "white",
                 fontSize: 24,
-                fontWeight: "600",
+                fontWeight:
+                  "600",
               }}
             >
               ✕
             </Text>
           </TouchableOpacity>
 
-          {/* FULL SCREEN IMAGE */}
+
+          {/* IMAGE */}
 
           {fullScreenImage && (
             <Image
               source={{
-                uri: fullScreenImage,
+                uri:
+                  fullScreenImage,
               }}
               style={{
                 width: "100%",
@@ -890,10 +1409,15 @@ export default function Conversation() {
         </View>
       </Modal>
 
-      {/* ================= FULL SCREEN VIDEO ================= */}
+
+      {/* ======================================================
+          FULLSCREEN VIDEO MODAL
+          ====================================================== */}
 
       <Modal
-        visible={fullScreenVideo !== null}
+        visible={
+          fullScreenVideo !== null
+        }
         transparent={true}
         animationType="fade"
         onRequestClose={() =>
@@ -903,20 +1427,27 @@ export default function Conversation() {
         <View
           style={{
             flex: 1,
-            backgroundColor: "black",
-            justifyContent: "center",
-            alignItems: "center",
+            backgroundColor:
+              "black",
+            justifyContent:
+              "center",
+            alignItems:
+              "center",
           }}
         >
-          {/* CLOSE BUTTON */}
+
+          {/* CLOSE */}
 
           <TouchableOpacity
             onPress={() =>
-              setFullScreenVideo(null)
+              setFullScreenVideo(
+                null
+              )
             }
             activeOpacity={0.8}
             style={{
-              position: "absolute",
+              position:
+                "absolute",
               top: 50,
               right: 20,
               width: 45,
@@ -924,8 +1455,10 @@ export default function Conversation() {
               borderRadius: 23,
               backgroundColor:
                 "rgba(255,255,255,0.15)",
-              justifyContent: "center",
-              alignItems: "center",
+              justifyContent:
+                "center",
+              alignItems:
+                "center",
               zIndex: 20,
             }}
           >
@@ -933,14 +1466,16 @@ export default function Conversation() {
               style={{
                 color: "white",
                 fontSize: 24,
-                fontWeight: "600",
+                fontWeight:
+                  "600",
               }}
             >
               ✕
             </Text>
           </TouchableOpacity>
 
-          {/* FULL SCREEN VIDEO */}
+
+          {/* VIDEO */}
 
           {fullScreenVideo && (
             <View
@@ -950,13 +1485,16 @@ export default function Conversation() {
               }}
             >
               <ChatVideo
-                videoUrl={fullScreenVideo}
+                videoUrl={
+                  fullScreenVideo
+                }
                 fullScreen
               />
             </View>
           )}
         </View>
       </Modal>
+
     </KeyboardAvoidingView>
   );
 }
