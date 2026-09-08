@@ -6,6 +6,8 @@ import {
   StyleSheet,
 } from "react-native";
 
+import { useTheme } from "@/hooks/use-theme";
+
 type User = {
   name: string;
   avatarUrl?: string;
@@ -27,6 +29,8 @@ export function ConversationRow({
   onSelect,
 }: Props) {
 
+  const theme = useTheme();
+
   // Format message time
   const formatTime = (date?: string) => {
     if (!date) return "";
@@ -44,11 +48,17 @@ export function ConversationRow({
       onPress={onSelect}
       style={[
         styles.row,
-        selected && styles.selected,
+        {
+          borderBottomColor: theme.backgroundSelected,
+        },
+        selected && {
+          backgroundColor: theme.backgroundSelected,
+        },
       ]}
     >
 
       {/* Avatar */}
+
       <View>
         {user.avatarUrl ? (
           <Image
@@ -56,8 +66,23 @@ export function ConversationRow({
             style={styles.avatar}
           />
         ) : (
-          <View style={styles.avatarFallback}>
-            <Text style={styles.initials}>
+          <View
+            style={[
+              styles.avatarFallback,
+              {
+                backgroundColor:
+                  theme.backgroundSelected,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.initials,
+                {
+                  color: theme.text,
+                },
+              ]}
+            >
               {user.initials}
             </Text>
           </View>
@@ -68,19 +93,29 @@ export function ConversationRow({
         )}
       </View>
 
-
       {/* Name + Last Message */}
+
       <View style={styles.content}>
 
         <Text
-          style={styles.name}
+          style={[
+            styles.name,
+            {
+              color: theme.text,
+            },
+          ]}
           numberOfLines={1}
         >
           {user.name}
         </Text>
 
         <Text
-          style={styles.lastMessage}
+          style={[
+            styles.lastMessage,
+            {
+              color: theme.textSecondary,
+            },
+          ]}
           numberOfLines={1}
         >
           {user.lastMessage || "No messages yet"}
@@ -88,16 +123,22 @@ export function ConversationRow({
 
       </View>
 
-
       {/* Time */}
-      <Text style={styles.time}>
+
+      <Text
+        style={[
+          styles.time,
+          {
+            color: theme.textSecondary,
+          },
+        ]}
+      >
         {formatTime(user.lastMessageAt)}
       </Text>
 
     </Pressable>
   );
 }
-
 
 const styles = StyleSheet.create({
 
@@ -107,11 +148,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#1E293B",
-  },
-
-  selected: {
-    backgroundColor: "#1E293B",
   },
 
   avatar: {
@@ -124,13 +160,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: "#334155",
     justifyContent: "center",
     alignItems: "center",
   },
 
   initials: {
-    color: "white",
     fontSize: 15,
     fontWeight: "600",
   },
@@ -153,19 +187,16 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    color: "white",
     fontSize: 15,
     fontWeight: "600",
   },
 
   lastMessage: {
-    color: "#94A3B8",
     fontSize: 13,
     marginTop: 4,
   },
 
   time: {
-    color: "#94A3B8",
     fontSize: 12,
     marginLeft: 8,
   },

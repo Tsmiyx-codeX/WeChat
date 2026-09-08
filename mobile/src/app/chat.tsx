@@ -2,7 +2,13 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Image,
 } from "react-native";
+import {
+  saveChatTheme,
+  getChatTheme,
+} from "../lib/chatThemeStorage";
+
 import { useAuth } from "@clerk/expo";
 import { useClerkAxios } from "../lib/clerkAxios";
 import { useEffect, useState } from "react";
@@ -13,16 +19,44 @@ import ChatList from "../components/chat/ChatList";
 import UserList from "../components/chat/UserList";
 import SearchBar from "../components/chat/SearchBar";
 
+import {
+  useTheme,
+  setThemeMode,
+} from "@/hooks/use-theme";
+
 type User = {
   _id: string;
   fullName: string;
   email: string;
   profilePic: string;
+  lastMessage?: string;
+  lastMessageAt?: string;
 };
 
 export default function Chat() {
   const { isSignedIn, userId, signOut } = useAuth();
   const axios = useClerkAxios();
+
+  // ===============================
+  // THEME
+  // ===============================
+
+  const { themeMode, ...theme } = useTheme();
+
+  const toggleTheme = () => {
+    setThemeMode(
+      themeMode === "dark" ? "light" : "dark"
+    );
+  };
+
+  const logo =
+    themeMode === "dark"
+      ? require("../../assets/quickchat-logo-dark.png")
+      : require("../../assets/quickchat-logo-light.png");
+
+  // ===============================
+  // STATE
+  // ===============================
 
   const [users, setUsers] = useState<User[]>([]);
   const [chats, setChats] = useState<User[]>([]);
@@ -33,7 +67,10 @@ export default function Chat() {
 
   const [search, setSearch] = useState("");
 
-  // Get all users
+  // ===============================
+  // GET ALL USERS
+  // ===============================
+
   useEffect(() => {
     if (!isSignedIn) return;
 
@@ -50,7 +87,10 @@ export default function Chat() {
       });
   }, [isSignedIn]);
 
-  // Get previous chats
+  // ===============================
+  // GET PREVIOUS CHATS
+  // ===============================
+
   useEffect(() => {
     if (!isSignedIn) return;
 
@@ -67,7 +107,10 @@ export default function Chat() {
       });
   }, [isSignedIn]);
 
-  // Socket connection
+  // ===============================
+  // SOCKET CONNECTION
+  // ===============================
+
   useEffect(() => {
     if (!isSignedIn || !userId) return;
 
@@ -105,7 +148,10 @@ export default function Chat() {
     };
   }, [isSignedIn, userId]);
 
-  // Logout
+  // ===============================
+  // LOGOUT
+  // ===============================
+
   const handleLogout = async (): Promise<void> => {
     try {
       socket.disconnect();
@@ -121,7 +167,10 @@ export default function Chat() {
     }
   };
 
-  // Open conversation
+  // ===============================
+  // OPEN CONVERSATION
+  // ===============================
+
   const openChat = (user: User): void => {
     const isOnline =
       onlineUsers.includes(user._id);
@@ -139,22 +188,31 @@ export default function Chat() {
     });
   };
 
-  // Search users
+  // ===============================
+  // SEARCH USERS
+  // ===============================
+
   const filteredUsers = users.filter((user) =>
     user.fullName
       .toLowerCase()
       .includes(search.toLowerCase())
   );
 
+  // ===============================
+  // UI
+  // ===============================
+
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: "#0F172A",
+        backgroundColor: theme.background,
         padding: 20,
       }}
     >
-      {/* Header */}
+      {/* ===============================
+          HEADER
+      =============================== */}
 
       <View
         style={{
@@ -164,20 +222,39 @@ export default function Chat() {
           marginBottom: 20,
         }}
       >
+        {/* LOGO + HEADING */}
+
         <View>
-          <Text
+          <View
             style={{
-              color: "white",
-              fontSize: 28,
-              fontWeight: "bold",
+              flexDirection: "row",
+              alignItems: "center",
             }}
           >
-            QuickChat 💬
-          </Text>
+            <Image
+              source={logo}
+              style={{
+                width: 75,
+                height: 75,
+                marginRight: -13,
+              }}
+              resizeMode="contain"
+            />
+
+            <Text
+              style={{
+                color: theme.text,
+                fontSize: 28,
+                fontWeight: "bold",
+              }}
+            >
+              WeChat
+            </Text>
+          </View>
 
           <Text
             style={{
-              color: "#94A3B8",
+              color: theme.textSecondary,
               marginTop: 4,
             }}
           >
@@ -185,61 +262,101 @@ export default function Chat() {
           </Text>
         </View>
 
-        {/* Logout */}
+        {/* THEME + LOGOUT */}
 
-        <TouchableOpacity
-          onPress={handleLogout}
-          activeOpacity={0.7}
+        <View
           style={{
-            backgroundColor: "#DC2626",
-            paddingVertical: 9,
-            paddingHorizontal: 14,
-            borderRadius: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
           }}
         >
-          <Text
+          {/* THEME BUTTON */}
+
+          <TouchableOpacity
+            onPress={toggleTheme}
+            activeOpacity={0.7}
             style={{
-              color: "white",
-              fontWeight: "bold",
-              fontSize: 14,
+              width: 42,
+              height: 42,
+              borderRadius: 10,
+              backgroundColor:
+                theme.backgroundElement,
+              justifyContent: "center",
+              alignItems: "center",
             }}
           >
-            Logout
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={{
+                fontSize: 19,
+              }}
+            >
+              {themeMode === "dark"
+                ? "☀️"
+                : "🌙"}
+            </Text>
+          </TouchableOpacity>
+
+          {/* LOGOUT */}
+
+          <TouchableOpacity
+            onPress={handleLogout}
+            activeOpacity={0.7}
+            style={{
+              backgroundColor: "#DC2626",
+              paddingVertical: 9,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+            }}
+          >
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontWeight: "bold",
+                fontSize: 14,
+              }}
+            >
+              Logout
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Tabs */}
+      {/* ===============================
+          TABS
+      =============================== */}
 
       <View
         style={{
           flexDirection: "row",
-          backgroundColor: "#1E293B",
+          backgroundColor:
+            theme.backgroundElement,
           borderRadius: 12,
           padding: 4,
           marginBottom: 15,
         }}
       >
-        {/* Chats */}
+        {/* CHATS */}
 
         <TouchableOpacity
           onPress={() =>
             setActiveTab("chats")
           }
+          activeOpacity={0.7}
           style={{
             flex: 1,
             paddingVertical: 11,
             borderRadius: 9,
             backgroundColor:
               activeTab === "chats"
-                ? "#334155"
+                ? theme.backgroundSelected
                 : "transparent",
           }}
         >
           <Text
             style={{
               textAlign: "center",
-              color: "white",
+              color: theme.text,
               fontWeight: "600",
             }}
           >
@@ -247,26 +364,27 @@ export default function Chat() {
           </Text>
         </TouchableOpacity>
 
-        {/* Users */}
+        {/* USERS */}
 
         <TouchableOpacity
           onPress={() =>
             setActiveTab("users")
           }
+          activeOpacity={0.7}
           style={{
             flex: 1,
             paddingVertical: 11,
             borderRadius: 9,
             backgroundColor:
               activeTab === "users"
-                ? "#334155"
+                ? theme.backgroundSelected
                 : "transparent",
           }}
         >
           <Text
             style={{
               textAlign: "center",
-              color: "white",
+              color: theme.text,
               fontWeight: "600",
             }}
           >
@@ -275,7 +393,9 @@ export default function Chat() {
         </TouchableOpacity>
       </View>
 
-      {/* Search */}
+      {/* ===============================
+          SEARCH
+      =============================== */}
 
       {activeTab === "users" && (
         <SearchBar
@@ -284,9 +404,15 @@ export default function Chat() {
         />
       )}
 
-      {/* Content */}
+      {/* ===============================
+          CONTENT
+      =============================== */}
 
-      <View style={{ flex: 1 }}>
+      <View
+        style={{
+          flex: 1,
+        }}
+      >
         {activeTab === "chats" ? (
           <ChatList
             users={chats}
