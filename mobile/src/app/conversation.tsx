@@ -104,12 +104,9 @@ function ChatVideo({
 // CHAT COLORS
 // ============================================================
 
-// IMPORTANT:
-// These colors are ONLY used for:
-// 1. Our own message bubbles
+// These colors ONLY control:
+// 1. Our message bubbles
 // 2. Send button
-//
-// They do NOT control the header or input area.
 
 const chatThemes = {
   blue: "#2563EB",
@@ -163,7 +160,7 @@ export default function Conversation() {
 
 
   // ==========================================================
-  // GLOBAL LIGHT / DARK THEME
+  // GLOBAL THEME
   // ==========================================================
 
   const {
@@ -297,9 +294,6 @@ export default function Conversation() {
   // TYPING TIMER
   // ==========================================================
 
-  // Automatically stops the typing indicator
-  // if the user stops typing for a moment.
-
   const typingTimeoutRef =
     useRef<ReturnType<typeof setTimeout> | null>(
       null
@@ -327,7 +321,39 @@ export default function Conversation() {
 
 
   // ==========================================================
-  // LOAD SAVED CHAT CUSTOMIZATION
+  // WALLPAPER TEXT COLORS
+  // ==========================================================
+
+  // The wallpaper is now behind the entire screen.
+  //
+  // We use white text over a dark transparent overlay.
+  // This keeps the header and input readable even when
+  // the selected wallpaper contains different colors.
+
+  const wallpaperText =
+    "#FFFFFF";
+
+  const wallpaperSecondaryText =
+    "rgba(255,255,255,0.75)";
+
+
+  // ==========================================================
+  // WALLPAPER OVERLAY
+  // ==========================================================
+
+  // Preset wallpapers are already dark.
+  //
+  // Gallery wallpapers can be anything, so the overlay
+  // makes them slightly darker for better contrast.
+
+  const wallpaperOverlay =
+    chatWallpaper.type === "gallery"
+      ? "rgba(0,0,0,0.38)"
+      : "rgba(0,0,0,0.12)";
+
+
+  // ==========================================================
+  // LOAD SAVED CUSTOMIZATION
   // ==========================================================
 
   useEffect(() => {
@@ -586,7 +612,6 @@ export default function Conversation() {
     if (!userId) return;
 
 
-    // Clear previous timer.
     if (
       typingTimeoutRef.current
     ) {
@@ -601,7 +626,6 @@ export default function Conversation() {
       value.trim().length > 0
     ) {
 
-      // Tell receiver that we are typing.
       socket.emit(
         "typing",
         {
@@ -611,8 +635,6 @@ export default function Conversation() {
       );
 
 
-      // Automatically stop typing
-      // after the user pauses.
       typingTimeoutRef.current =
         setTimeout(() => {
 
@@ -725,6 +747,7 @@ export default function Conversation() {
           await ImagePicker
             .requestMediaLibraryPermissionsAsync();
 
+
         if (
           !permission.granted
         ) {
@@ -744,8 +767,10 @@ export default function Conversation() {
                 "images",
                 "videos",
               ],
+
               allowsEditing:
                 false,
+
               quality: 0.8,
             });
 
@@ -764,6 +789,7 @@ export default function Conversation() {
 
         const asset =
           result.assets[0];
+
 
         if (!asset?.uri) {
 
@@ -816,6 +842,7 @@ export default function Conversation() {
               asset.uri
             );
 
+
           if (
             !response.ok
           ) {
@@ -843,8 +870,10 @@ export default function Conversation() {
             {
               uri:
                 asset.uri,
+
               name:
                 fileName,
+
               type:
                 mimeType,
             } as any
@@ -972,14 +1001,11 @@ export default function Conversation() {
         };
 
 
-        // Show immediately.
         setChatWallpaper(
           wallpaper
         );
 
 
-        // Save specifically for
-        // this conversation.
         await saveChatWallpaper(
           userId,
           wallpaper
@@ -1021,6 +1047,7 @@ export default function Conversation() {
         );
 
 
+        // Keep the original default wallpaper.
         setChatWallpaper({
           type:
             "preset",
@@ -1085,13 +1112,7 @@ export default function Conversation() {
       style={{
         flex: 1,
         width: "100%",
-
-        // IMPORTANT:
-        // App theme controls the whole screen.
-        // Chat wallpaper is placed ONLY inside
-        // the chat area below.
-        backgroundColor:
-          theme.background,
+        backgroundColor: "#020617",
       }}
 
       behavior={
@@ -1103,12 +1124,123 @@ export default function Conversation() {
 
 
       {/* ====================================================
+          FULL SCREEN WALLPAPER
+          ==================================================== */}
+
+      {chatWallpaper.type ===
+        "preset" && (
+
+        <LinearGradient
+          colors={
+            chatWallpapers[
+              chatWallpaper.value as
+                ChatWallpaper
+            ] as [
+              string,
+              string
+            ]
+          }
+
+          style={{
+            position:
+              "absolute",
+
+            top:
+              0,
+
+            left:
+              0,
+
+            right:
+              0,
+
+            bottom:
+              0,
+          }}
+        />
+
+      )}
+
+
+      {/* ====================================================
+          GALLERY WALLPAPER
+          ==================================================== */}
+
+      {chatWallpaper.type ===
+        "gallery" && (
+
+        <Image
+          source={{
+            uri:
+              chatWallpaper.value,
+          }}
+
+          resizeMode="cover"
+
+          style={{
+            position:
+              "absolute",
+
+            top:
+              0,
+
+            left:
+              0,
+
+            right:
+              0,
+
+            bottom:
+              0,
+
+            width:
+              "100%",
+
+            height:
+              "100%",
+          }}
+        />
+
+      )}
+
+
+      {/* ====================================================
+          GLOBAL WALLPAPER CONTRAST OVERLAY
+          ==================================================== */}
+
+      <View
+        pointerEvents="none"
+
+        style={{
+          position:
+            "absolute",
+
+          top:
+            0,
+
+          left:
+            0,
+
+          right:
+            0,
+
+          bottom:
+            0,
+
+          backgroundColor:
+            wallpaperOverlay,
+        }}
+      />
+
+
+      {/* ====================================================
           HEADER
           ==================================================== */}
 
       <View
         style={{
-          width: "100%",
+          width:
+            "100%",
 
           flexDirection:
             "row",
@@ -1127,17 +1259,22 @@ export default function Conversation() {
           paddingBottom:
             16,
 
-          // IMPORTANT:
-          // Header NEVER uses selectedChatTheme.
-          // It follows normal light/dark mode.
+          // ==================================================
+          // IMPORTANT
+          // ==================================================
+          //
+          // HEADER IS NOW TRANSPARENT.
+          //
+          // Wallpaper from the parent is visible behind it.
+
           backgroundColor:
-            theme.background,
+            "rgba(0,0,0,0.18)",
 
           borderBottomWidth:
             1,
 
           borderBottomColor:
-            theme.backgroundSelected,
+            "rgba(255,255,255,0.15)",
 
           position:
             "relative",
@@ -1176,20 +1313,26 @@ export default function Conversation() {
                 : 21,
 
             backgroundColor:
-              theme.backgroundElement,
+              "rgba(255,255,255,0.16)",
 
             justifyContent:
               "center",
 
             alignItems:
               "center",
+
+            borderWidth:
+              1,
+
+            borderColor:
+              "rgba(255,255,255,0.18)",
           }}
         >
 
           <Text
             style={{
               color:
-                theme.text,
+                wallpaperText,
 
               fontSize:
                 isMobile
@@ -1240,6 +1383,12 @@ export default function Conversation() {
                 isMobile
                   ? 21
                   : 23,
+
+              borderWidth:
+                2,
+
+              borderColor:
+                "rgba(255,255,255,0.65)",
             }}
           />
 
@@ -1269,15 +1418,13 @@ export default function Conversation() {
               backgroundColor:
                 isUserOnline
                   ? "#22C55E"
-                  : theme.textSecondary,
+                  : "#9CA3AF",
 
               borderWidth:
                 2,
 
-              // IMPORTANT:
-              // Border also follows app theme.
               borderColor:
-                theme.background,
+                "rgba(0,0,0,0.45)",
             }}
           />
 
@@ -1311,11 +1458,8 @@ export default function Conversation() {
             ellipsizeMode="tail"
 
             style={{
-              // IMPORTANT:
-              // Profile name follows normal app theme.
-              // NOT chat color.
               color:
-                theme.text,
+                wallpaperText,
 
               fontSize:
                 isMobile
@@ -1324,6 +1468,18 @@ export default function Conversation() {
 
               fontWeight:
                 "700",
+
+              textShadowColor:
+                "rgba(0,0,0,0.45)",
+
+              textShadowOffset:
+                {
+                  width: 0,
+                  height: 1,
+                },
+
+              textShadowRadius:
+                3,
             }}
           >
             {name}
@@ -1334,8 +1490,8 @@ export default function Conversation() {
             style={{
               color:
                 isUserOnline
-                  ? "#22C55E"
-                  : theme.textSecondary,
+                  ? "#86EFAC"
+                  : wallpaperSecondaryText,
 
               fontSize:
                 isMobile
@@ -1343,6 +1499,18 @@ export default function Conversation() {
                   : 13,
 
               marginTop:
+                2,
+
+              textShadowColor:
+                "rgba(0,0,0,0.45)",
+
+              textShadowOffset:
+                {
+                  width: 0,
+                  height: 1,
+                },
+
+              textShadowRadius:
                 2,
             }}
           >
@@ -1383,10 +1551,8 @@ export default function Conversation() {
             borderRadius:
               10,
 
-            // IMPORTANT:
-            // Normal app theme.
             backgroundColor:
-              theme.backgroundElement,
+              "rgba(255,255,255,0.16)",
 
             justifyContent:
               "center",
@@ -1396,6 +1562,12 @@ export default function Conversation() {
 
             marginLeft:
               8,
+
+            borderWidth:
+              1,
+
+            borderColor:
+              "rgba(255,255,255,0.18)",
           }}
         >
 
@@ -1439,8 +1611,6 @@ export default function Conversation() {
               borderRadius:
                 16,
 
-              // IMPORTANT:
-              // Menu follows normal app theme.
               backgroundColor:
                 theme.backgroundElement,
 
@@ -1525,8 +1695,6 @@ export default function Conversation() {
                       onPress={
                         async () => {
 
-                          // This changes ONLY
-                          // the selected bubble color.
                           setChatTheme(
                             key
                           );
@@ -1798,8 +1966,6 @@ export default function Conversation() {
                 borderRadius:
                   10,
 
-                // Normal app theme.
-                // NOT chat color.
                 backgroundColor:
                   theme.backgroundSelected,
 
@@ -1897,132 +2063,17 @@ export default function Conversation() {
           overflow:
             "hidden",
 
-          // Normal fallback background.
+          // IMPORTANT:
+          // Transparent so the FULL SCREEN wallpaper
+          // remains visible here.
+
           backgroundColor:
-            theme.background,
+            "transparent",
 
           position:
             "relative",
         }}
       >
-
-
-        {/* ====================================================
-            PRESET WALLPAPER
-            ==================================================== */}
-
-        {chatWallpaper.type ===
-          "preset" && (
-
-          <LinearGradient
-            colors={
-              chatWallpapers[
-                chatWallpaper.value as
-                  ChatWallpaper
-              ] as [
-                string,
-                string
-              ]
-            }
-
-            style={{
-              position:
-                "absolute",
-
-              top:
-                0,
-
-              left:
-                0,
-
-              right:
-                0,
-
-              bottom:
-                0,
-            }}
-          />
-
-        )}
-
-
-        {/* ====================================================
-            GALLERY WALLPAPER
-            ==================================================== */}
-
-        {chatWallpaper.type ===
-          "gallery" && (
-
-          <Image
-            source={{
-              uri:
-                chatWallpaper.value,
-            }}
-
-            resizeMode="cover"
-
-            style={{
-              position:
-                "absolute",
-
-              top:
-                0,
-
-              left:
-                0,
-
-              right:
-                0,
-
-              bottom:
-                0,
-
-              width:
-                "100%",
-
-              height:
-                "100%",
-
-              opacity:
-                0.45,
-            }}
-          />
-
-        )}
-
-
-        {/* ====================================================
-            WALLPAPER READABILITY OVERLAY
-            ==================================================== */}
-
-        {chatWallpaper.type ===
-          "gallery" && (
-
-          <View
-            style={{
-              position:
-                "absolute",
-
-              top:
-                0,
-
-              left:
-                0,
-
-              right:
-                0,
-
-              bottom:
-                0,
-
-              backgroundColor:
-                themeMode === "dark"
-                  ? "rgba(0,0,0,0.25)"
-                  : "rgba(255,255,255,0.20)",
-            }}
-          />
-
-        )}
 
 
         {/* ====================================================
@@ -2120,20 +2171,15 @@ export default function Conversation() {
 
                 <View
                   style={{
-                    // ==================================================
-                    // IMPORTANT
-                    // ==================================================
+                    // Our bubble = selected chat color.
                     //
-                    // ONLY OUR MESSAGE USES
-                    // THE SELECTED CHAT COLOR.
-                    //
-                    // Incoming messages stay
-                    // normal light/dark theme.
+                    // Incoming bubble = translucent dark/light
+                    // bubble so wallpaper remains visible.
 
                     backgroundColor:
                       isMine
                         ? selectedChatTheme
-                        : theme.backgroundElement,
+                        : "rgba(255,255,255,0.16)",
 
                     paddingHorizontal:
                       imageUrl ||
@@ -2164,6 +2210,14 @@ export default function Conversation() {
 
                     overflow:
                       "hidden",
+
+                    borderWidth:
+                      isMine
+                        ? 0
+                        : 1,
+
+                    borderColor:
+                      "rgba(255,255,255,0.14)",
                   }}
                 >
 
@@ -2359,7 +2413,7 @@ export default function Conversation() {
                         color:
                           isMine
                             ? "#FFFFFF"
-                            : theme.text,
+                            : "#FFFFFF",
 
                         fontSize:
                           isMobile
@@ -2420,7 +2474,7 @@ export default function Conversation() {
                           color:
                             isMine
                               ? "rgba(255,255,255,0.75)"
-                              : theme.textSecondary,
+                              : "rgba(255,255,255,0.65)",
 
                           fontSize:
                             10,
@@ -2498,18 +2552,17 @@ export default function Conversation() {
             paddingBottom:
               6,
 
-            // IMPORTANT:
-            // Typing indicator follows
-            // normal app theme.
+            // Transparent so wallpaper remains visible.
+
             backgroundColor:
-              theme.background,
+              "rgba(0,0,0,0.18)",
           }}
         >
 
           <Text
             style={{
               color:
-                theme.textSecondary,
+                wallpaperSecondaryText,
 
               fontSize:
                 13,
@@ -2542,9 +2595,11 @@ export default function Conversation() {
                 ? 280
                 : 320,
 
-            // Normal app theme.
+            // Slight transparent layer so wallpaper
+            // remains part of the conversation design.
+
             backgroundColor:
-              theme.backgroundElement,
+              "rgba(0,0,0,0.25)",
 
             overflow:
               "hidden",
@@ -2553,7 +2608,7 @@ export default function Conversation() {
               1,
 
             borderTopColor:
-              theme.backgroundSelected,
+              "rgba(255,255,255,0.15)",
 
             flexShrink:
               0,
@@ -2624,20 +2679,22 @@ export default function Conversation() {
               : 12,
 
           // ==================================================
-          // VERY IMPORTANT
+          // IMPORTANT
           // ==================================================
           //
-          // Input bar uses normal app theme.
-          // It does NOT use selectedChatTheme.
+          // INPUT BAR NOW FOLLOWS THE WALLPAPER.
+          //
+          // It is NOT using theme.background anymore.
+          // It is NOT using selectedChatTheme either.
 
           backgroundColor:
-            theme.background,
+            "rgba(0,0,0,0.20)",
 
           borderTopWidth:
             1,
 
           borderTopColor:
-            theme.backgroundSelected,
+            "rgba(255,255,255,0.15)",
 
           flexShrink:
             0,
@@ -2675,7 +2732,7 @@ export default function Conversation() {
                 : 23,
 
             backgroundColor:
-              theme.backgroundElement,
+              "rgba(255,255,255,0.16)",
 
             justifyContent:
               "center",
@@ -2690,6 +2747,12 @@ export default function Conversation() {
 
             flexShrink:
               0,
+
+            borderWidth:
+              1,
+
+            borderColor:
+              "rgba(255,255,255,0.15)",
           }}
         >
 
@@ -2742,9 +2805,7 @@ export default function Conversation() {
                 : 23,
 
             backgroundColor:
-              showEmojiPicker
-                ? theme.backgroundSelected
-                : theme.backgroundElement,
+              "rgba(255,255,255,0.16)",
 
             justifyContent:
               "center",
@@ -2759,6 +2820,12 @@ export default function Conversation() {
 
             flexShrink:
               0,
+
+            borderWidth:
+              1,
+
+            borderColor:
+              "rgba(255,255,255,0.15)",
           }}
         >
 
@@ -2788,11 +2855,10 @@ export default function Conversation() {
             minWidth:
               0,
 
-            // IMPORTANT:
-            // Input itself follows normal app theme.
-            // NOT the selected chat color.
+            // Input itself also follows wallpaper.
+
             backgroundColor:
-              theme.backgroundElement,
+              "rgba(255,255,255,0.16)",
 
             borderRadius:
               25,
@@ -2809,6 +2875,12 @@ export default function Conversation() {
 
             justifyContent:
               "center",
+
+            borderWidth:
+              1,
+
+            borderColor:
+              "rgba(255,255,255,0.15)",
           }}
         >
 
@@ -2826,12 +2898,12 @@ export default function Conversation() {
 
             placeholderTextColor=
               {
-                theme.textSecondary
+                "rgba(255,255,255,0.65)"
               }
 
             style={{
               color:
-                theme.text,
+                "#FFFFFF",
 
               fontSize:
                 isMobile
@@ -2880,10 +2952,7 @@ export default function Conversation() {
                 ? 21
                 : 24,
 
-            // ==================================================
-            // THIS IS ONE OF THE ONLY PLACES WHERE
-            // CHAT COLOR IS USED.
-            // ==================================================
+            // Chat color ONLY here.
 
             backgroundColor:
               selectedChatTheme,
