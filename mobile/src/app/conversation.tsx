@@ -1192,10 +1192,10 @@ export default function Conversation() {
       }}
 
       behavior={
-        Platform.OS === "ios"
-          ? "padding"
-          : undefined
-      }
+  Platform.OS === "ios"
+    ? "padding"
+    : "height"
+}
     >
 
 
@@ -2178,7 +2178,7 @@ export default function Conversation() {
           ) =>
             item._id ||
             index.toString()
-          }
+          }keyboardShouldPersistTaps="handled"
 
           style={{
             flex:
