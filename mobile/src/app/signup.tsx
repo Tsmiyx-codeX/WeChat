@@ -187,7 +187,7 @@ export default function SignUpScreen() {
             session: result.createdSessionId,
           });
 
-          router.replace("/chat");
+          router.replace("/onboarding");
         }
 
         return;
@@ -546,7 +546,7 @@ export default function SignUpScreen() {
 
                     <Pressable
                       onPress={() =>
-                        router.replace("/")
+                        router.replace("/login")
                       }
                     >
                       <Text style={styles.loginLink}>
