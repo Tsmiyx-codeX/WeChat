@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as AuthSession from "expo-auth-session";
 import React, { useState } from "react";
+
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +31,10 @@ export default function SignUpScreen() {
   // Android / iOS Native Google Sign-In
   const { startGoogleAuthenticationFlow } =
     useSignInWithGoogle();
+
+  // =========================
+  // FORM STATE
+  // =========================
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -89,6 +94,7 @@ export default function SignUpScreen() {
         return;
       }
 
+      // Send verification code
       const verification =
         await signUp.verifications.sendEmailCode();
 
@@ -155,7 +161,7 @@ export default function SignUpScreen() {
   };
 
   // =========================
-  // GOOGLE
+  // GOOGLE SIGN UP
   // =========================
 
   const handleGoogle = async () => {
@@ -194,7 +200,7 @@ export default function SignUpScreen() {
       }
 
       // ==================================
-      // WEB / EDGE / CHROME
+      // WEB
       // ==================================
 
       const redirectUrl =
@@ -227,7 +233,7 @@ export default function SignUpScreen() {
         return;
       }
 
-      // If Clerk needs additional steps
+      // Clerk may require additional steps
       if (result.signUp) {
         console.log(
           "Google Sign-Up requires additional steps"
@@ -287,21 +293,50 @@ export default function SignUpScreen() {
     }
   };
 
+  // =========================
+  // UI
+  // =========================
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.background}>
 
-        {/* BACKGROUND BLOBS */}
+        {/* =========================
+            BACKGROUND DECORATIONS
+        ========================= */}
 
         <View style={styles.blobTopRight} />
         <View style={styles.blobTopLeft} />
         <View style={styles.blobBottomLeft} />
         <View style={styles.blobBottomRight} />
 
-        {/* DECORATIVE LINES */}
-
         <View style={styles.lineOne} />
         <View style={styles.lineTwo} />
+
+        {/* =========================
+            BACK BUTTON
+            MOVED DOWN
+        ========================= */}
+
+        <Pressable
+          onPress={() => router.replace("/")}
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.backIcon}>
+            ‹
+          </Text>
+
+          <Text style={styles.backText}>
+            Back
+          </Text>
+        </Pressable>
+
+        {/* =========================
+            KEYBOARD HANDLING
+        ========================= */}
 
         <KeyboardAvoidingView
           style={styles.flex}
@@ -311,32 +346,20 @@ export default function SignUpScreen() {
               : undefined
           }
         >
+
           <ScrollView
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={
+              styles.scrollContent
+            }
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
+
             <View style={styles.container}>
 
-              {/* BACK */}
-
-              <Pressable
-                onPress={() => router.replace("/")}
-                style={({ pressed }) => [
-                  styles.backButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.backIcon}>
-                  ‹
-                </Text>
-
-                <Text style={styles.backText}>
-                  Back
-                </Text>
-              </Pressable>
-
-              {/* LOGO */}
+              {/* =========================
+                  LOGO + BRAND
+              ========================= */}
 
               <View style={styles.brandSection}>
 
@@ -357,7 +380,9 @@ export default function SignUpScreen() {
 
               </View>
 
-              {/* TITLE */}
+              {/* =========================
+                  TITLE
+              ========================= */}
 
               <Text style={styles.title}>
                 {pendingVerification
@@ -371,8 +396,13 @@ export default function SignUpScreen() {
                   : "Join We Chat and be part of a bigger community"}
               </Text>
 
+              {/* =========================
+                  NORMAL SIGN UP
+              ========================= */}
+
               {!pendingVerification ? (
                 <>
+
                   {/* GOOGLE */}
 
                   <Pressable
@@ -380,7 +410,8 @@ export default function SignUpScreen() {
                     disabled={loading}
                     style={({ pressed }) => [
                       styles.socialButton,
-                      pressed && styles.socialPressed,
+                      pressed &&
+                        styles.socialPressed,
                     ]}
                   >
                     <Text style={styles.googleIcon}>
@@ -401,7 +432,8 @@ export default function SignUpScreen() {
                     disabled={loading}
                     style={({ pressed }) => [
                       styles.socialButton,
-                      pressed && styles.socialPressed,
+                      pressed &&
+                        styles.socialPressed,
                     ]}
                   >
                     <Text style={styles.appleIcon}>
@@ -500,16 +532,18 @@ export default function SignUpScreen() {
                     </Text>
                   ) : null}
 
-                  {/* SIGN UP */}
+                  {/* SIGN UP BUTTON */}
 
                   <Pressable
                     onPress={handleSignUp}
                     disabled={loading}
                     style={({ pressed }) => [
                       styles.gradientWrapper,
-                      pressed && styles.gradientPressed,
+                      pressed &&
+                        styles.gradientPressed,
                     ]}
                   >
+
                     <LinearGradient
                       colors={[
                         "#8B20F5",
@@ -526,14 +560,21 @@ export default function SignUpScreen() {
                       }}
                       style={styles.gradientButton}
                     >
+
                       {loading ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator
+                          color="#FFFFFF"
+                        />
                       ) : (
-                        <Text style={styles.buttonText}>
+                        <Text
+                          style={styles.buttonText}
+                        >
                           Sign Up
                         </Text>
                       )}
+
                     </LinearGradient>
+
                   </Pressable>
 
                   {/* LOGIN */}
@@ -555,10 +596,17 @@ export default function SignUpScreen() {
                     </Pressable>
 
                   </View>
+
                 </>
               ) : (
+
+                /* =========================
+                   EMAIL VERIFICATION
+                ========================= */
+
                 <>
-                  {/* VERIFICATION */}
+
+                  {/* CODE INPUT */}
 
                   <View style={styles.inputWrapper}>
 
@@ -590,16 +638,18 @@ export default function SignUpScreen() {
                     </Text>
                   ) : null}
 
-                  {/* VERIFY */}
+                  {/* VERIFY BUTTON */}
 
                   <Pressable
                     onPress={handleVerify}
                     disabled={loading}
                     style={({ pressed }) => [
                       styles.gradientWrapper,
-                      pressed && styles.gradientPressed,
+                      pressed &&
+                        styles.gradientPressed,
                     ]}
                   >
+
                     <LinearGradient
                       colors={[
                         "#8B20F5",
@@ -616,14 +666,21 @@ export default function SignUpScreen() {
                       }}
                       style={styles.gradientButton}
                     >
+
                       {loading ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator
+                          color="#FFFFFF"
+                        />
                       ) : (
-                        <Text style={styles.buttonText}>
+                        <Text
+                          style={styles.buttonText}
+                        >
                           Verify Email
                         </Text>
                       )}
+
                     </LinearGradient>
+
                   </Pressable>
 
                   {/* CHANGE EMAIL */}
@@ -640,26 +697,43 @@ export default function SignUpScreen() {
                       Change email
                     </Text>
                   </Pressable>
+
                 </>
               )}
 
-              {/* FOOTER */}
+              {/* =========================
+                  FOOTER
+              ========================= */}
 
               <Text style={styles.footer}>
                 🛡 Fast, simple & private messaging
               </Text>
 
+              {/* Clerk CAPTCHA */}
+
               <View nativeID="clerk-captcha" />
 
             </View>
+
           </ScrollView>
+
         </KeyboardAvoidingView>
+
       </View>
     </SafeAreaView>
   );
 }
 
+/* =========================================================
+   STYLES
+========================================================= */
+
 const styles = StyleSheet.create({
+
+  // =========================
+  // MAIN SCREEN
+  // =========================
+
   safeArea: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -675,12 +749,24 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
+  // =========================
+  // SCROLL
+  // =========================
+
   scrollContent: {
     flexGrow: 1,
+
     justifyContent: "center",
-    paddingVertical: 20,
+
     paddingHorizontal: 22,
+
+    paddingTop: 72,
+    paddingBottom: 35,
   },
+
+  // =========================
+  // CONTENT WIDTH
+  // =========================
 
   container: {
     width: "100%",
@@ -688,20 +774,37 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
 
+  // =========================
+  // BACK BUTTON
+  // =========================
+  //
+  // MOVED DOWN FROM TOP
+  //
+
   backButton: {
+    position: "absolute",
+
+    top: 30,
+
+    left: 22,
+
+    zIndex: 20,
+
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    marginBottom: 10,
-    paddingVertical: 7,
-    paddingRight: 10,
+
+    paddingVertical: 8,
+    paddingHorizontal: 5,
+    paddingRight: 12,
   },
 
   backIcon: {
     fontSize: 29,
     lineHeight: 23,
+
     color: "#172554",
-    marginRight: 2,
+
+    marginRight: 3,
   },
 
   backText: {
@@ -713,6 +816,10 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.55,
   },
+
+  // =========================
+  // BRAND
+  // =========================
 
   brandSection: {
     alignItems: "center",
@@ -728,7 +835,9 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 28,
     fontWeight: "800",
+
     color: "#102047",
+
     letterSpacing: -1,
   },
 
@@ -736,38 +845,62 @@ const styles = StyleSheet.create({
     color: "#8B20F5",
   },
 
+  // =========================
+  // TITLE
+  // =========================
+
   title: {
     textAlign: "center",
+
     fontSize: 25,
     fontWeight: "800",
+
     color: "#102047",
+
     marginTop: 7,
     marginBottom: 5,
   },
 
   subtitle: {
     textAlign: "center",
+
     fontSize: 14,
+
     color: "#64748B",
+
     lineHeight: 21,
+
     paddingHorizontal: 25,
+
     marginBottom: 18,
   },
 
+  // =========================
+  // SOCIAL BUTTONS
+  // =========================
+
   socialButton: {
     height: 45,
+
     borderWidth: 1,
     borderColor: "#DCE3EF",
+
     borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.95)",
+
+    backgroundColor:
+      "rgba(255,255,255,0.96)",
+
     flexDirection: "row",
+
     alignItems: "center",
     justifyContent: "center",
+
     marginBottom: 8,
 
     shadowColor: "#94A3B8",
     shadowOpacity: 0.05,
     shadowRadius: 7,
+
     shadowOffset: {
       width: 0,
       height: 3,
@@ -777,104 +910,168 @@ const styles = StyleSheet.create({
   },
 
   socialPressed: {
-    transform: [{ scale: 0.98 }],
+    transform: [
+      {
+        scale: 0.98,
+      },
+    ],
+
     opacity: 0.8,
   },
 
   googleIcon: {
     fontSize: 20,
+
     fontWeight: "800",
+
     color: "#4285F4",
+
     marginRight: 11,
   },
 
   appleIcon: {
     fontSize: 22,
+
     color: "#111827",
+
     marginRight: 11,
   },
 
   socialText: {
     color: "#40516F",
+
     fontSize: 14,
+
     fontWeight: "600",
   },
 
+  // =========================
+  // DIVIDER
+  // =========================
+
   dividerRow: {
     flexDirection: "row",
+
     alignItems: "center",
+
     marginVertical: 11,
   },
 
   divider: {
     flex: 1,
+
     height: 1,
+
     backgroundColor: "#E3E8F0",
   },
 
   orText: {
     color: "#94A3B8",
+
     fontSize: 13,
+
     marginHorizontal: 12,
   },
 
+  // =========================
+  // INPUTS
+  // =========================
+
   inputWrapper: {
     height: 48,
+
     borderWidth: 1,
     borderColor: "#DCE3EF",
+
     borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.96)",
+
+    backgroundColor:
+      "rgba(255,255,255,0.97)",
+
     flexDirection: "row",
+
     alignItems: "center",
+
     paddingHorizontal: 13,
+
     marginBottom: 9,
   },
 
   inputIcon: {
     width: 22,
+
     marginRight: 8,
+
     fontSize: 18,
+
     color: "#7C8BA6",
+
     textAlign: "center",
   },
 
   input: {
     flex: 1,
+
     height: "100%",
+
     color: "#172554",
+
     fontSize: 14,
+
     fontWeight: "500",
   },
 
   codeInput: {
     textAlign: "center",
+
     fontSize: 19,
+
     fontWeight: "700",
+
     letterSpacing: 4,
   },
 
   eyeIcon: {
     fontSize: 17,
+
     color: "#7C8BA6",
+
     marginLeft: 5,
   },
 
+  // =========================
+  // ERROR
+  // =========================
+
   errorText: {
     color: "#DC2626",
+
     fontSize: 12,
+
     fontWeight: "500",
+
     marginBottom: 10,
+
     marginTop: -2,
   },
 
+  // =========================
+  // GRADIENT BUTTON
+  // =========================
+
   gradientWrapper: {
     borderRadius: 25,
+
     overflow: "hidden",
+
     marginTop: 3,
 
     shadowColor: "#6D28D9",
+
     shadowOpacity: 0.25,
+
     shadowRadius: 12,
+
     shadowOffset: {
       width: 0,
       height: 6,
@@ -884,119 +1081,200 @@ const styles = StyleSheet.create({
   },
 
   gradientPressed: {
-    transform: [{ scale: 0.97 }],
+    transform: [
+      {
+        scale: 0.97,
+      },
+    ],
+
     opacity: 0.92,
   },
 
   gradientButton: {
     height: 50,
+
     borderRadius: 25,
+
     alignItems: "center",
+
     justifyContent: "center",
   },
 
   buttonText: {
     color: "#FFFFFF",
+
     fontSize: 15,
+
     fontWeight: "800",
   },
 
+  // =========================
+  // LOGIN LINK
+  // =========================
+
   loginRow: {
     flexDirection: "row",
+
     justifyContent: "center",
+
     alignItems: "center",
+
     marginTop: 14,
+
     gap: 4,
+
     flexWrap: "wrap",
   },
 
   loginText: {
     color: "#7A879E",
+
     fontSize: 12,
   },
 
   loginLink: {
     color: "#7C20F3",
+
     fontSize: 12,
+
     fontWeight: "800",
   },
 
+  // =========================
+  // CHANGE EMAIL
+  // =========================
+
   changeEmailButton: {
     alignSelf: "center",
+
     marginTop: 15,
+
     padding: 7,
   },
 
+  // =========================
+  // FOOTER
+  // =========================
+
   footer: {
     textAlign: "center",
+
     color: "#8190A8",
+
     fontSize: 11,
+
     marginTop: 22,
   },
 
+  // =========================
+  // BACKGROUND BLOBS
+  // =========================
+
   blobTopRight: {
     position: "absolute",
+
     width: 125,
     height: 125,
+
     borderRadius: 70,
+
     right: -55,
     top: -35,
+
     backgroundColor: "#F1F5FF",
+
     opacity: 0.8,
   },
 
   blobTopLeft: {
     position: "absolute",
+
     width: 100,
     height: 100,
+
     borderRadius: 60,
+
     left: -60,
     top: 40,
+
     backgroundColor: "#F3E8FF",
+
     opacity: 0.55,
   },
 
   blobBottomLeft: {
     position: "absolute",
+
     width: 160,
     height: 160,
+
     borderRadius: 90,
+
     left: -80,
     bottom: -85,
+
     backgroundColor: "#EEF2FF",
+
     opacity: 0.8,
   },
 
   blobBottomRight: {
     position: "absolute",
+
     width: 110,
     height: 110,
+
     borderRadius: 70,
+
     right: -60,
     bottom: 20,
+
     backgroundColor: "#F3E8FF",
+
     opacity: 0.55,
   },
 
+  // =========================
+  // DECORATIVE LINES
+  // =========================
+
   lineOne: {
     position: "absolute",
+
     width: 170,
     height: 1,
+
     backgroundColor: "#D9C7FF",
+
     right: -45,
     top: 115,
-    transform: [{ rotate: "-62deg" }],
+
+    transform: [
+      {
+        rotate: "-62deg",
+      },
+    ],
+
     opacity: 0.55,
   },
 
   lineTwo: {
     position: "absolute",
+
     width: 140,
     height: 1,
+
     backgroundColor: "#C7D2FE",
+
     left: -50,
     bottom: 180,
-    transform: [{ rotate: "-42deg" }],
+
+    transform: [
+      {
+        rotate: "-42deg",
+      },
+    ],
+
     opacity: 0.55,
   },
 });

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "517259235367",
+    "project_id": "wechat-fa6ee",
+    "storage_bucket": "wechat-fa6ee.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:517259235367:android:a10c3630fc98125e1efe02",
+        "android_client_info": {
+          "package_name": "com.tasmiyx.wechat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDF6bFuViL0u8PWgCute8MeioqOX7gFvRg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

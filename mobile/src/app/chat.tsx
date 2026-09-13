@@ -37,18 +37,34 @@ type User = {
 };
 
 export default function Chat() {
-  const { isSignedIn, userId, signOut } = useAuth();
+
+  // ==========================================================
+  // CLERK AUTH
+  // ==========================================================
+
+  const {
+    isSignedIn,
+    isLoaded,
+    userId,
+    signOut,
+  } = useAuth();
+
+  // Axios automatically gets the current Clerk token
+  // before every API request.
   const axios = useClerkAxios();
 
-  // ===============================
+
+  // ==========================================================
   // THEME
-  // ===============================
+  // ==========================================================
 
   const { themeMode, ...theme } = useTheme();
 
   const toggleTheme = () => {
     setThemeMode(
-      themeMode === "dark" ? "light" : "dark"
+      themeMode === "dark"
+        ? "light"
+        : "dark"
     );
   };
 
@@ -57,37 +73,58 @@ export default function Chat() {
       ? require("../../assets/quickchat-logo-dark.png")
       : require("../../assets/quickchat-logo-light.png");
 
-  // ===============================
-  // STATE
-  // ===============================
 
-  const [users, setUsers] = useState<User[]>([]);
-  const [chats, setChats] = useState<User[]>([]);
-  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+  // ==========================================================
+  // STATE
+  // ==========================================================
+
+  const [users, setUsers] =
+    useState<User[]>([]);
+
+  const [chats, setChats] =
+    useState<User[]>([]);
+
+  const [onlineUsers, setOnlineUsers] =
+    useState<string[]>([]);
 
   const [activeTab, setActiveTab] =
     useState<"chats" | "users">("chats");
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] =
+    useState("");
 
-  // ===============================
+
+  // ==========================================================
   // PUSH NOTIFICATIONS
-  // ===============================
+  // ==========================================================
 
   useEffect(() => {
-    if (!isSignedIn) return;
 
-    const registerNotifications = async () => {
-      const token =
-        await registerForPushNotificationsAsync();
+    // IMPORTANT:
+    // Wait until Clerk is completely loaded
+    // and the user is actually signed in.
 
-      if (token) {
-        console.log(
-          "USER NOTIFICATION TOKEN:",
-          token
-        );
+    if (!isLoaded || !isSignedIn) {
+      return;
+    }
+
+    const registerNotifications =
+      async () => {
 
         try {
+
+          const token =
+            await registerForPushNotificationsAsync();
+
+          if (!token) {
+            return;
+          }
+
+          console.log(
+            "USER NOTIFICATION TOKEN:",
+            token
+          );
+
           await axios.post(
             "/messages/push-token",
             {
@@ -98,67 +135,141 @@ export default function Chat() {
           console.log(
             "PUSH TOKEN SAVED TO DATABASE"
           );
+
         } catch (error: any) {
+
           console.log(
             "PUSH TOKEN SAVE ERROR:",
             error?.response?.data ||
-              error.message
+              error?.message
           );
+
         }
-      }
-    };
+      };
 
     registerNotifications();
-  }, [isSignedIn]);
 
-  // ===============================
+  }, [
+    isLoaded,
+    isSignedIn,
+  ]);
+
+
+  // ==========================================================
   // GET ALL USERS
-  // ===============================
+  // ==========================================================
 
   useEffect(() => {
-    if (!isSignedIn) return;
 
-    axios
-      .get("/messages/users")
-      .then((res) => {
-        setUsers(res.data);
-      })
-      .catch((error) => {
-        console.log(
-          "USERS API ERROR:",
-          error.message
-        );
-      });
-  }, [isSignedIn]);
+    // Do NOT call backend before Clerk is ready.
 
-  // ===============================
+    if (!isLoaded || !isSignedIn) {
+      return;
+    }
+
+    const loadUsers =
+      async () => {
+
+        try {
+
+          const res =
+            await axios.get(
+              "/messages/users"
+            );
+
+          console.log(
+            "USERS LOADED:",
+            res.data.length
+          );
+
+          setUsers(res.data);
+
+        } catch (error: any) {
+
+          console.log(
+            "USERS API ERROR:",
+            error?.response?.data ||
+              error?.message
+          );
+
+        }
+      };
+
+    loadUsers();
+
+  }, [
+    isLoaded,
+    isSignedIn,
+  ]);
+
+
+  // ==========================================================
   // GET PREVIOUS CHATS
-  // ===============================
+  // ==========================================================
 
   useEffect(() => {
-    if (!isSignedIn) return;
 
-    axios
-      .get("/messages/conversations")
-      .then((res) => {
-        setChats(res.data);
-      })
-      .catch((error) => {
-        console.log(
-          "CHATS API ERROR:",
-          error.message
-        );
-      });
-  }, [isSignedIn]);
+    // Do NOT call backend before Clerk is ready.
 
-  // ===============================
+    if (!isLoaded || !isSignedIn) {
+      return;
+    }
+
+    const loadChats =
+      async () => {
+
+        try {
+
+          const res =
+            await axios.get(
+              "/messages/conversations"
+            );
+
+          console.log(
+            "CHATS LOADED:",
+            res.data.length
+          );
+
+          setChats(res.data);
+
+        } catch (error: any) {
+
+          console.log(
+            "CHATS API ERROR:",
+            error?.response?.data ||
+              error?.message
+          );
+
+        }
+      };
+
+    loadChats();
+
+  }, [
+    isLoaded,
+    isSignedIn,
+  ]);
+
+
+  // ==========================================================
   // SOCKET CONNECTION
-  // ===============================
+  // ==========================================================
 
   useEffect(() => {
-    if (!isSignedIn || !userId) return;
 
-    console.log("CONNECTING SOCKET...");
+    // Socket waits for Clerk + user ID.
+
+    if (
+      !isLoaded ||
+      !isSignedIn ||
+      !userId
+    ) {
+      return;
+    }
+
+    console.log(
+      "CONNECTING SOCKET..."
+    );
 
     socket.io.opts.query = {
       userId,
@@ -166,115 +277,191 @@ export default function Chat() {
 
     socket.connect();
 
-    socket.on("connect", () => {
+
+    // ========================================================
+    // SOCKET CONNECTED
+    // ========================================================
+
+    const handleConnect = () => {
+
       console.log(
         "SOCKET CONNECTED:",
         socket.id
       );
-    });
+
+    };
 
     socket.on(
-      "getOnlineUsers",
+      "connect",
+      handleConnect
+    );
+
+
+    // ========================================================
+    // ONLINE USERS
+    // ========================================================
+
+    const handleOnlineUsers =
       (onlineUsers: string[]) => {
+
         console.log(
           "ONLINE USERS:",
           onlineUsers
         );
 
-        setOnlineUsers(onlineUsers);
-      }
+        setOnlineUsers(
+          onlineUsers
+        );
+
+      };
+
+    socket.on(
+      "getOnlineUsers",
+      handleOnlineUsers
     );
 
+
+    // ========================================================
+    // CLEANUP
+    // ========================================================
+
     return () => {
-      socket.off("connect");
-      socket.off("getOnlineUsers");
-      socket.disconnect();
-    };
-  }, [isSignedIn, userId]);
 
-  // ===============================
-  // LOGOUT
-  // ===============================
-
-  const handleLogout = async (): Promise<void> => {
-    try {
-      socket.disconnect();
-
-      await signOut();
-
-      router.replace("/");
-    } catch (error) {
-      console.log(
-        "LOGOUT ERROR:",
-        error
+      socket.off(
+        "connect",
+        handleConnect
       );
-    }
-  };
 
-  // ===============================
+      socket.off(
+        "getOnlineUsers",
+        handleOnlineUsers
+      );
+
+      socket.disconnect();
+
+    };
+
+  }, [
+    isLoaded,
+    isSignedIn,
+    userId,
+  ]);
+
+
+  // ==========================================================
+  // LOGOUT
+  // ==========================================================
+
+  const handleLogout =
+    async (): Promise<void> => {
+
+      try {
+
+        socket.disconnect();
+
+        await signOut();
+
+        router.replace("/");
+
+      } catch (error) {
+
+        console.log(
+          "LOGOUT ERROR:",
+          error
+        );
+
+      }
+    };
+
+
+  // ==========================================================
   // OPEN CONVERSATION
-  // ===============================
+  // ==========================================================
 
-  const openChat = (user: User): void => {
-    const isOnline =
-      onlineUsers.includes(user._id);
+  const openChat =
+    (user: User): void => {
 
-    router.push({
-      pathname: "/conversation",
-      params: {
-        userId: user._id,
-        name: user.fullName,
-        profilePic: user.profilePic,
-        isOnline: isOnline
-          ? "true"
-          : "false",
-      },
-    });
-  };
+      const isOnline =
+        onlineUsers.includes(
+          user._id
+        );
 
-  // ===============================
+      router.push({
+        pathname: "/conversation",
+
+        params: {
+
+          userId: user._id,
+
+          name: user.fullName,
+
+          profilePic:
+            user.profilePic,
+
+          isOnline:
+            isOnline
+              ? "true"
+              : "false",
+
+        },
+      });
+    };
+
+
+  // ==========================================================
   // SEARCH USERS
-  // ===============================
+  // ==========================================================
 
-  const filteredUsers = users.filter((user) =>
-    user.fullName
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+  const filteredUsers =
+    users.filter((user) =>
+      user.fullName
+        .toLowerCase()
+        .includes(
+          search.toLowerCase()
+        )
+    );
 
-  // ===============================
+
+  // ==========================================================
   // UI
-  // ===============================
+  // ==========================================================
 
   return (
+
     <View
       style={{
         flex: 1,
-        backgroundColor: theme.background,
+        backgroundColor:
+          theme.background,
         padding: 20,
       }}
     >
-      {/* ===============================
+
+      {/* =====================================================
           HEADER
-      =============================== */}
+      ===================================================== */}
 
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "space-between",
+          justifyContent:
+            "space-between",
           marginBottom: 20,
         }}
       >
+
         {/* LOGO + HEADING */}
 
         <View>
+
           <View
             style={{
               flexDirection: "row",
               alignItems: "center",
             }}
           >
+
             <Image
               source={logo}
               style={{
@@ -294,17 +481,21 @@ export default function Chat() {
             >
               WeChat
             </Text>
+
           </View>
 
           <Text
             style={{
-              color: theme.textSecondary,
+              color:
+                theme.textSecondary,
               marginTop: 4,
             }}
           >
             Stay connected
           </Text>
+
         </View>
+
 
         {/* THEME + LOGOUT */}
 
@@ -315,6 +506,7 @@ export default function Chat() {
             gap: 8,
           }}
         >
+
           {/* THEME BUTTON */}
 
           <TouchableOpacity
@@ -326,10 +518,12 @@ export default function Chat() {
               borderRadius: 10,
               backgroundColor:
                 theme.backgroundElement,
-              justifyContent: "center",
+              justifyContent:
+                "center",
               alignItems: "center",
             }}
           >
+
             <Text
               style={{
                 fontSize: 19,
@@ -339,7 +533,9 @@ export default function Chat() {
                 ? "☀️"
                 : "🌙"}
             </Text>
+
           </TouchableOpacity>
+
 
           {/* LOGOUT */}
 
@@ -347,12 +543,14 @@ export default function Chat() {
             onPress={handleLogout}
             activeOpacity={0.7}
             style={{
-              backgroundColor: "#DC2626",
+              backgroundColor:
+                "#DC2626",
               paddingVertical: 9,
               paddingHorizontal: 14,
               borderRadius: 10,
             }}
           >
+
             <Text
               style={{
                 color: "#FFFFFF",
@@ -362,13 +560,17 @@ export default function Chat() {
             >
               Logout
             </Text>
+
           </TouchableOpacity>
+
         </View>
+
       </View>
 
-      {/* ===============================
+
+      {/* =====================================================
           TABS
-      =============================== */}
+      ===================================================== */}
 
       <View
         style={{
@@ -380,6 +582,7 @@ export default function Chat() {
           marginBottom: 15,
         }}
       >
+
         {/* CHATS */}
 
         <TouchableOpacity
@@ -397,6 +600,7 @@ export default function Chat() {
                 : "transparent",
           }}
         >
+
           <Text
             style={{
               textAlign: "center",
@@ -406,7 +610,9 @@ export default function Chat() {
           >
             💬 Chats
           </Text>
+
         </TouchableOpacity>
+
 
         {/* USERS */}
 
@@ -425,6 +631,7 @@ export default function Chat() {
                 : "transparent",
           }}
         >
+
           <Text
             style={{
               textAlign: "center",
@@ -434,43 +641,56 @@ export default function Chat() {
           >
             👥 Users
           </Text>
+
         </TouchableOpacity>
+
       </View>
 
-      {/* ===============================
+
+      {/* =====================================================
           SEARCH
-      =============================== */}
+      ===================================================== */}
 
       {activeTab === "users" && (
+
         <SearchBar
           value={search}
           onChangeText={setSearch}
         />
+
       )}
 
-      {/* ===============================
+
+      {/* =====================================================
           CONTENT
-      =============================== */}
+      ===================================================== */}
 
       <View
         style={{
           flex: 1,
         }}
       >
+
         {activeTab === "chats" ? (
+
           <ChatList
             users={chats}
             onlineUsers={onlineUsers}
             onUserPress={openChat}
           />
+
         ) : (
+
           <UserList
             users={filteredUsers}
             onlineUsers={onlineUsers}
             onUserPress={openChat}
           />
+
         )}
+
       </View>
+
     </View>
   );
 }

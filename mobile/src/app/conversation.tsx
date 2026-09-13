@@ -21,7 +21,6 @@ import {
 } from "expo-router";
 
 import { useClerkAxios } from "../lib/clerkAxios";
-
 import { useAuth } from "@clerk/expo";
 
 import {
@@ -31,6 +30,7 @@ import {
 } from "react";
 
 import * as ImagePicker from "expo-image-picker";
+import { File } from "expo-file-system";
 
 import {
   VideoView,
@@ -43,9 +43,7 @@ import { EmojiKeyboard } from "rn-emoji-keyboard";
 
 import { useTheme } from "@/hooks/use-theme";
 
-import {
-  LinearGradient,
-} from "expo-linear-gradient";
+import { LinearGradient } from "expo-linear-gradient";
 
 import {
   saveChatTheme,
@@ -56,6 +54,12 @@ import {
   SavedWallpaper,
 } from "../lib/chatThemeStorage";
 
+// ============================================================
+// BACKEND URL
+// ============================================================
+
+const API_BASE_URL =
+  "http://10.225.205.29:3000/api";
 
 // ============================================================
 // VIDEO COMPONENT
@@ -68,7 +72,6 @@ function ChatVideo({
   videoUrl: string;
   fullScreen?: boolean;
 }) {
-
   const player = useVideoPlayer(
     videoUrl,
     (player) => {
@@ -99,7 +102,6 @@ function ChatVideo({
   );
 }
 
-
 // ============================================================
 // CHAT COLORS
 // ============================================================
@@ -118,7 +120,6 @@ const chatThemes = {
 type ChatTheme =
   keyof typeof chatThemes;
 
-
 // ============================================================
 // BUILT-IN WALLPAPERS
 // ============================================================
@@ -136,13 +137,11 @@ const chatWallpapers = {
 type ChatWallpaper =
   keyof typeof chatWallpapers;
 
-
 // ============================================================
 // MAIN CONVERSATION
 // ============================================================
 
 export default function Conversation() {
-
   // ==========================================================
   // CHAT USER
   // ==========================================================
@@ -154,7 +153,6 @@ export default function Conversation() {
     isOnline: initialOnline,
   } = useLocalSearchParams();
 
-
   // ==========================================================
   // GLOBAL THEME
   // ==========================================================
@@ -164,7 +162,6 @@ export default function Conversation() {
     ...theme
   } = useTheme();
 
-
   // ==========================================================
   // CHAT COLOR
   // ==========================================================
@@ -172,27 +169,12 @@ export default function Conversation() {
   const [chatTheme, setChatTheme] =
     useState<ChatTheme>("blue");
 
-
   // ==========================================================
   // WALLPAPER
-  // ==========================================================
-  //
-  // IMPORTANT:
-  //
-  // null = NO CUSTOM WALLPAPER
-  //
-  // When null:
-  // Light mode -> white
-  // Dark mode  -> black
-  //
-  // When NOT null:
-  // Use the saved wallpaper.
-  //
   // ==========================================================
 
   const [chatWallpaper, setChatWallpaper] =
     useState<SavedWallpaper | null>(null);
-
 
   // ==========================================================
   // THEME LOADING
@@ -201,14 +183,12 @@ export default function Conversation() {
   const [themeLoaded, setThemeLoaded] =
     useState(false);
 
-
   // ==========================================================
   // CUSTOMIZATION MENU
   // ==========================================================
 
   const [showChatThemes, setShowChatThemes] =
     useState(false);
-
 
   // ==========================================================
   // SCREEN SIZE
@@ -220,7 +200,6 @@ export default function Conversation() {
 
   const isMobile =
     screenWidth < 500;
-
 
   // ==========================================================
   // MEDIA SIZE
@@ -249,7 +228,6 @@ export default function Conversation() {
   const videoHeight =
     videoWidth * 0.68;
 
-
   // ==========================================================
   // CHAT STATES
   // ==========================================================
@@ -271,14 +249,12 @@ export default function Conversation() {
   const [sendingMedia, setSendingMedia] =
     useState(false);
 
-
   // ==========================================================
   // EMOJI
   // ==========================================================
 
   const [showEmojiPicker, setShowEmojiPicker] =
     useState(false);
-
 
   // ==========================================================
   // FULLSCREEN IMAGE
@@ -287,14 +263,12 @@ export default function Conversation() {
   const [fullScreenImage, setFullScreenImage] =
     useState<string | null>(null);
 
-
   // ==========================================================
   // FULLSCREEN VIDEO
   // ==========================================================
 
   const [fullScreenVideo, setFullScreenVideo] =
     useState<string | null>(null);
-
 
   // ==========================================================
   // TYPING TIMER
@@ -305,6 +279,12 @@ export default function Conversation() {
       null
     );
 
+  // ==========================================================
+  // FLATLIST REF
+  // ==========================================================
+
+  const flatListRef =
+    useRef<FlatList>(null);
 
   // ==========================================================
   // CLERK + AXIOS
@@ -312,11 +292,13 @@ export default function Conversation() {
 
   const {
     userId: myUserId,
+    isLoaded,
+    isSignedIn,
+    getToken,
   } = useAuth();
 
   const axios =
     useClerkAxios();
-
 
   // ==========================================================
   // SELECTED CHAT COLOR
@@ -325,14 +307,12 @@ export default function Conversation() {
   const selectedChatTheme =
     chatThemes[chatTheme];
 
-
   // ==========================================================
   // DOES THIS CHAT HAVE A WALLPAPER?
   // ==========================================================
 
   const hasWallpaper =
     chatWallpaper !== null;
-
 
   // ==========================================================
   // TEXT COLORS
@@ -344,21 +324,11 @@ export default function Conversation() {
   const wallpaperSecondaryText =
     "rgba(255,255,255,0.75)";
 
-
-  // ==========================================================
-  // DEFAULT THEME COLORS
-  // ==========================================================
-
   const normalText =
     theme.text;
 
   const normalSecondaryText =
     theme.textSecondary;
-
-
-  // ==========================================================
-  // CURRENT CHAT TEXT COLORS
-  // ==========================================================
 
   const chatText =
     hasWallpaper
@@ -369,7 +339,6 @@ export default function Conversation() {
     hasWallpaper
       ? wallpaperSecondaryText
       : normalSecondaryText;
-
 
   // ==========================================================
   // WALLPAPER OVERLAY
@@ -382,13 +351,11 @@ export default function Conversation() {
         ? "rgba(0,0,0,0.38)"
         : "rgba(0,0,0,0.12)";
 
-
   // ==========================================================
   // LOAD SAVED CUSTOMIZATION
   // ==========================================================
 
   useEffect(() => {
-
     if (
       !userId ||
       typeof userId !== "string"
@@ -398,37 +365,21 @@ export default function Conversation() {
 
     const loadCustomization =
       async () => {
-
         try {
-
-          // ----------------------------------------------------
-          // LOAD SAVED CHAT COLOR
-          // ----------------------------------------------------
-
           const savedTheme =
-            await getChatTheme(
-              userId
-            );
+            await getChatTheme(userId);
 
           if (
             savedTheme &&
             savedTheme in chatThemes
           ) {
-
             setChatTheme(
               savedTheme as ChatTheme
             );
           }
 
-
-          // ----------------------------------------------------
-          // LOAD SAVED WALLPAPER
-          // ----------------------------------------------------
-
           const savedWallpaper =
-            await getChatWallpaper(
-              userId
-            );
+            await getChatWallpaper(userId);
 
           if (
             savedWallpaper &&
@@ -443,92 +394,118 @@ export default function Conversation() {
               )
             )
           ) {
-
-            // IMPORTANT:
-            // Only use wallpaper if one was
-            // actually saved for this chat.
-
             setChatWallpaper(
               savedWallpaper
             );
-
           } else {
-
-            // No wallpaper saved.
-            //
-            // This means:
-            // Light -> white
-            // Dark  -> black
-
-            setChatWallpaper(
-              null
-            );
+            setChatWallpaper(null);
           }
-
         } catch (error) {
-
           console.log(
             "LOAD CHAT CUSTOMIZATION ERROR:",
             error
           );
 
-          // If loading fails, do NOT
-          // automatically apply a wallpaper.
-
-          setChatWallpaper(
-            null
-          );
-
+          setChatWallpaper(null);
         } finally {
-
           setThemeLoaded(true);
         }
       };
 
     loadCustomization();
-
   }, [userId]);
-
 
   // ==========================================================
   // GET OLD MESSAGES
   // ==========================================================
 
   useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
 
-    if (!userId) return;
+    if (!isSignedIn) {
+      console.log(
+        "MESSAGE LOAD: USER NOT SIGNED IN"
+      );
 
-    axios
-      .get(
-        `/messages/${userId}`
-      )
-      .then((res) => {
+      return;
+    }
 
-        setMessages(
-          res.data
-        );
+    if (
+      !userId ||
+      typeof userId !== "string"
+    ) {
+      return;
+    }
 
-      })
-      .catch((error) => {
+    const loadMessages =
+      async () => {
+        try {
+          console.log(
+            "LOADING MESSAGES FOR:",
+            userId
+          );
 
-        console.log(
-          "MESSAGE ERROR:",
-          error.response?.data ||
-            error.message
-        );
+          const res =
+            await axios.get(
+              `/messages/${userId}`
+            );
 
-      });
+          console.log(
+            "MESSAGES LOADED:",
+            res.data.length
+          );
 
-  }, [userId]);
+          // Backend already returns:
+          // oldest -> newest
+          setMessages(
+            res.data
+          );
+        } catch (error: any) {
+          console.log(
+            "MESSAGE ERROR:",
+            error?.response?.data ||
+              error?.message
+          );
+        }
+      };
 
+    loadMessages();
+  }, [
+    isLoaded,
+    isSignedIn,
+    userId,
+  ]);
+
+  // ==========================================================
+  // WHATSAPP STYLE AUTO SCROLL
+  // ==========================================================
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      return;
+    }
+
+    const timer =
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({
+          animated: false,
+        });
+      }, 300);
+
+    return () =>
+      clearTimeout(timer);
+  }, [messages]);
 
   // ==========================================================
   // SOCKET CONNECTION
   // ==========================================================
 
   useEffect(() => {
-
     if (
+      !isLoaded ||
+      !isSignedIn ||
       !myUserId ||
       !userId
     ) {
@@ -541,11 +518,9 @@ export default function Conversation() {
 
     socket.connect();
 
-
     socket.on(
       "getOnlineUsers",
       (onlineUsers) => {
-
         setIsUserOnline(
           onlineUsers.includes(
             userId
@@ -554,48 +529,39 @@ export default function Conversation() {
       }
     );
 
-
     socket.on(
       "userTyping",
       ({
         userId: typingUserId,
       }) => {
-
         if (
           typingUserId === userId
         ) {
-
           setIsTyping(true);
         }
       }
     );
-
 
     socket.on(
       "userStopTyping",
       ({
         userId: typingUserId,
       }) => {
-
         if (
           typingUserId === userId
         ) {
-
           setIsTyping(false);
         }
       }
     );
 
-
     socket.on(
       "newMessage",
       (message) => {
-
         if (
           message.senderId ===
           userId
         ) {
-
           setMessages(
             (prev) => [
               ...prev,
@@ -606,9 +572,7 @@ export default function Conversation() {
       }
     );
 
-
     return () => {
-
       socket.off(
         "getOnlineUsers"
       );
@@ -627,33 +591,28 @@ export default function Conversation() {
 
       socket.disconnect();
     };
-
   }, [
+    isLoaded,
+    isSignedIn,
     myUserId,
     userId,
   ]);
-
 
   // ==========================================================
   // CLEAN TYPING TIMER
   // ==========================================================
 
   useEffect(() => {
-
     return () => {
-
       if (
         typingTimeoutRef.current
       ) {
-
         clearTimeout(
           typingTimeoutRef.current
         );
       }
     };
-
   }, []);
-
 
   // ==========================================================
   // HANDLE TYPING
@@ -662,26 +621,23 @@ export default function Conversation() {
   const handleTyping = (
     value: string
   ) => {
-
     setText(value);
 
-    if (!userId) return;
-
+    if (!userId) {
+      return;
+    }
 
     if (
       typingTimeoutRef.current
     ) {
-
       clearTimeout(
         typingTimeoutRef.current
       );
     }
 
-
     if (
       value.trim().length > 0
     ) {
-
       socket.emit(
         "typing",
         {
@@ -690,10 +646,8 @@ export default function Conversation() {
         }
       );
 
-
       typingTimeoutRef.current =
         setTimeout(() => {
-
           socket.emit(
             "stopTyping",
             {
@@ -701,11 +655,8 @@ export default function Conversation() {
                 userId,
             }
           );
-
         }, 1200);
-
     } else {
-
       socket.emit(
         "stopTyping",
         {
@@ -716,14 +667,12 @@ export default function Conversation() {
     }
   };
 
-
   // ==========================================================
   // SEND TEXT
   // ==========================================================
 
   const sendMessage =
     async () => {
-
       if (
         !text.trim() ||
         !userId
@@ -732,7 +681,6 @@ export default function Conversation() {
       }
 
       try {
-
         const res =
           await axios.post(
             `/messages/send/${userId}`,
@@ -742,7 +690,6 @@ export default function Conversation() {
             }
           );
 
-
         setMessages(
           (prev) => [
             ...prev,
@@ -750,24 +697,19 @@ export default function Conversation() {
           ]
         );
 
-
         setText("");
-
 
         setShowEmojiPicker(
           false
         );
 
-
         if (
           typingTimeoutRef.current
         ) {
-
           clearTimeout(
             typingTimeoutRef.current
           );
         }
-
 
         socket.emit(
           "stopTyping",
@@ -776,205 +718,249 @@ export default function Conversation() {
               userId,
           }
         );
-
       } catch (error: any) {
-
         console.log(
           "SEND ERROR:",
-          error.response?.data ||
-            error.message
+          error?.response?.data ||
+            error?.message
         );
       }
     };
 
-
   // ==========================================================
-  // PICK IMAGE / VIDEO
-  // ==========================================================
+// PICK IMAGE / VIDEO
+// ==========================================================
 
-  const pickMedia =
-    async () => {
+const pickMedia = async () => {
+  if (!userId) {
+    return;
+  }
 
-      if (!userId) return;
+  try {
+    const permission =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-      try {
+    if (!permission.granted) {
+      console.log("MEDIA PERMISSION DENIED");
+      return;
+    }
 
-        const permission =
-          await ImagePicker
-            .requestMediaLibraryPermissionsAsync();
+    const result =
+      await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images", "videos"],
+        allowsEditing: false,
+        quality: 0.8,
+      });
 
+    if (result.canceled) {
+      console.log("MEDIA PICKER CANCELLED");
+      return;
+    }
 
-        if (
-          !permission.granted
-        ) {
+    const asset = result.assets[0];
 
-          console.log(
-            "MEDIA PERMISSION DENIED"
-          );
+    if (!asset?.uri) {
+      console.log("NO MEDIA URI");
+      return;
+    }
 
-          return;
-        }
+    setSendingMedia(true);
 
+    const isVideo = asset.type === "video";
 
-        const result =
-          await ImagePicker
-            .launchImageLibraryAsync({
-              mediaTypes: [
-                "images",
-                "videos",
-              ],
+    const fileName =
+      asset.fileName ||
+      `media-${Date.now()}.${
+        isVideo ? "mp4" : "jpg"
+      }`;
 
-              allowsEditing:
-                false,
+    const mimeType =
+      asset.mimeType ||
+      (isVideo ? "video/mp4" : "image/jpeg");
 
-              quality: 0.8,
-            });
+    console.log("SENDING MEDIA:", {
+      fileName,
+      mimeType,
+      uri: asset.uri,
+      type: asset.type,
+    });
 
+    // ======================================================
+    // GET FRESH CLERK TOKEN
+    // ======================================================
 
-        if (
-          result.canceled
-        ) {
+    const token = await getToken({
+      skipCache: true,
+    });
 
-          console.log(
-            "MEDIA PICKER CANCELLED"
-          );
+    if (!token) {
+      throw new Error(
+        "No Clerk token available"
+      );
+    }
 
-          return;
-        }
+    console.log(
+      "CLERK TOKEN: FRESH TOKEN FOUND"
+    );
 
+    // ======================================================
+    // CREATE FORMDATA
+    // ======================================================
 
-        const asset =
-          result.assets[0];
+    const formData = new FormData();
 
+    // ======================================================
+    // WEB
+    // ======================================================
 
-        if (!asset?.uri) {
+    if (Platform.OS === "web") {
+      const fileResponse = await fetch(
+        asset.uri
+      );
 
-          console.log(
-            "NO MEDIA URI"
-          );
-
-          return;
-        }
-
-
-        setSendingMedia(
-          true
-        );
-
-
-        const isVideo =
-          asset.type ===
-          "video";
-
-
-        const fileName =
-          asset.fileName ||
-          `media-${Date.now()}.${
-            isVideo
-              ? "mp4"
-              : "jpg"
-          }`;
-
-
-        const mimeType =
-          asset.mimeType ||
-          (
-            isVideo
-              ? "video/mp4"
-              : "image/jpeg"
-          );
-
-
-        const formData =
-          new FormData();
-
-
-        if (
-          Platform.OS === "web"
-        ) {
-
-          const response =
-            await fetch(
-              asset.uri
-            );
-
-
-          if (
-            !response.ok
-          ) {
-
-            throw new Error(
-              "Could not read selected media"
-            );
-          }
-
-
-          const blob =
-            await response.blob();
-
-
-          formData.append(
-            "media",
-            blob,
-            fileName
-          );
-
-        } else {
-
-          formData.append(
-            "media",
-            {
-              uri:
-                asset.uri,
-
-              name:
-                fileName,
-
-              type:
-                mimeType,
-            } as any
-          );
-        }
-
-
-        const res =
-          await axios.post(
-            `/messages/send/${userId}`,
-            formData
-          );
-
-
-        setMessages(
-          (prev) => [
-            ...prev,
-            res.data,
-          ]
-        );
-
-      } catch (error: any) {
-
-        console.log(
-          "MEDIA SEND ERROR:",
-          error.response?.data ||
-            error.message
-        );
-
-      } finally {
-
-        setSendingMedia(
-          false
+      if (!fileResponse.ok) {
+        throw new Error(
+          "Could not read selected media"
         );
       }
-    };
 
+      const blob =
+        await fileResponse.blob();
 
+      formData.append(
+        "media",
+        blob,
+        fileName
+      );
+    }
+
+    // ======================================================
+    // ANDROID / IOS
+    // ======================================================
+
+    else {
+      console.log(
+        "CREATING NATIVE FILE..."
+      );
+
+      const file = new File(
+        asset.uri
+      );
+
+      console.log(
+        "NATIVE FILE:",
+        {
+          uri: asset.uri,
+          name: fileName,
+          type: mimeType,
+          size: file.size,
+        }
+      );
+
+      formData.append(
+        "media",
+        file,
+        fileName
+      );
+    }
+
+    // ======================================================
+    // UPLOAD
+    // ======================================================
+
+    console.log(
+      "UPLOADING MEDIA..."
+    );
+
+    const response = await fetch(
+      `${API_BASE_URL}/messages/send/${userId}`,
+      {
+        method: "POST",
+
+        headers: {
+          Authorization:
+            `Bearer ${token}`,
+
+          Accept:
+            "application/json",
+
+          // DO NOT ADD:
+          // Content-Type: multipart/form-data
+        },
+
+        body: formData,
+      }
+    );
+
+    console.log(
+      "MEDIA RESPONSE STATUS:",
+      response.status
+    );
+
+    // ======================================================
+    // SERVER ERROR
+    // ======================================================
+
+    if (!response.ok) {
+      const errorText =
+        await response.text();
+
+      console.log(
+        "MEDIA SERVER ERROR:",
+        errorText
+      );
+
+      throw new Error(
+        `Media upload failed: ${response.status} ${errorText}`
+      );
+    }
+
+    // ======================================================
+    // SERVER RESPONSE
+    // ======================================================
+
+    const data =
+      await response.json();
+
+    console.log(
+      "MEDIA RESPONSE:",
+      data
+    );
+
+    console.log(
+      "UPLOADED IMAGE URL:",
+      data?.image
+    );
+
+    console.log(
+      "UPLOADED VIDEO URL:",
+      data?.video
+    );
+
+    // ======================================================
+    // ADD MESSAGE TO CHAT
+    // ======================================================
+
+    setMessages((prev) => [
+      ...prev,
+      data,
+    ]);
+
+  } catch (error: any) {
+    console.log(
+      "MEDIA SEND ERROR:",
+      error?.message || error
+    );
+  } finally {
+    setSendingMedia(false);
+  }
+};
   // ==========================================================
   // PICK WALLPAPER FROM GALLERY
   // ==========================================================
 
   const pickWallpaper =
     async () => {
-
       if (
         !userId ||
         typeof userId !== "string"
@@ -983,23 +969,19 @@ export default function Conversation() {
       }
 
       try {
-
         const permission =
           await ImagePicker
             .requestMediaLibraryPermissionsAsync();
 
-
         if (
           !permission.granted
         ) {
-
           console.log(
             "WALLPAPER PERMISSION DENIED"
           );
 
           return;
         }
-
 
         const result =
           await ImagePicker
@@ -1016,14 +998,13 @@ export default function Conversation() {
                 16,
               ],
 
-              quality: 0.8,
+              quality:
+                0.8,
             });
-
 
         if (
           result.canceled
         ) {
-
           console.log(
             "WALLPAPER PICKER CANCELLED"
           );
@@ -1031,13 +1012,10 @@ export default function Conversation() {
           return;
         }
 
-
         const asset =
           result.assets[0];
 
-
         if (!asset?.uri) {
-
           console.log(
             "NO WALLPAPER URI"
           );
@@ -1045,10 +1023,8 @@ export default function Conversation() {
           return;
         }
 
-
         const wallpaper:
-          SavedWallpaper =
-        {
+          SavedWallpaper = {
           type:
             "gallery",
 
@@ -1056,28 +1032,19 @@ export default function Conversation() {
             asset.uri,
         };
 
-
-        // Immediately apply it.
-
         setChatWallpaper(
           wallpaper
         );
-
-
-        // Save it for THIS user/chat.
 
         await saveChatWallpaper(
           userId,
           wallpaper
         );
 
-
         setShowChatThemes(
           false
         );
-
       } catch (error) {
-
         console.log(
           "WALLPAPER PICKER ERROR:",
           error
@@ -1085,14 +1052,12 @@ export default function Conversation() {
       }
     };
 
-
   // ==========================================================
   // RESET WALLPAPER
   // ==========================================================
 
   const resetWallpaper =
     async () => {
-
       if (
         !userId ||
         typeof userId !== "string"
@@ -1101,26 +1066,14 @@ export default function Conversation() {
       }
 
       try {
-
-        // Remove saved wallpaper.
-
         await removeChatWallpaper(
           userId
         );
 
-
-        // IMPORTANT:
-        //
-        // null means:
-        // Light mode -> white
-        // Dark mode  -> black
-
         setChatWallpaper(
           null
         );
-
       } catch (error) {
-
         console.log(
           "RESET WALLPAPER ERROR:",
           error
@@ -1128,29 +1081,23 @@ export default function Conversation() {
       }
     };
 
-
   // ==========================================================
   // LOADING
   // ==========================================================
 
   if (!themeLoaded) {
-
     return (
       <View
         style={{
           flex: 1,
-
           backgroundColor:
             theme.background,
-
           justifyContent:
             "center",
-
           alignItems:
             "center",
         }}
       >
-
         <Text
           style={{
             color:
@@ -1159,53 +1106,36 @@ export default function Conversation() {
         >
           Loading...
         </Text>
-
       </View>
     );
   }
-
 
   // ==========================================================
   // MAIN UI
   // ==========================================================
 
   return (
-
     <KeyboardAvoidingView
       style={{
         flex: 1,
-
         width: "100%",
-
-        // IMPORTANT:
-        //
-        // No wallpaper:
-        // use current theme.
-        //
-        // Wallpaper:
-        // transparent so wallpaper shows.
-
         backgroundColor:
           hasWallpaper
             ? "transparent"
             : theme.background,
       }}
-
       behavior={
-  Platform.OS === "ios"
-    ? "padding"
-    : "height"
-}
+        Platform.OS === "ios"
+          ? "padding"
+          : "height"
+      }
     >
-
-
       {/* ====================================================
           PRESET WALLPAPER
           ==================================================== */}
 
       {chatWallpaper?.type ===
         "preset" && (
-
         <LinearGradient
           colors={
             chatWallpapers[
@@ -1216,27 +1146,20 @@ export default function Conversation() {
               string
             ]
           }
-
           style={{
             position:
               "absolute",
-
             top:
               0,
-
             left:
               0,
-
             right:
               0,
-
             bottom:
               0,
           }}
         />
-
       )}
-
 
       {/* ====================================================
           GALLERY WALLPAPER
@@ -1244,74 +1167,54 @@ export default function Conversation() {
 
       {chatWallpaper?.type ===
         "gallery" && (
-
         <Image
           source={{
             uri:
               chatWallpaper.value,
           }}
-
           resizeMode="cover"
-
           style={{
             position:
               "absolute",
-
             top:
               0,
-
             left:
               0,
-
             right:
               0,
-
             bottom:
               0,
-
             width:
               "100%",
-
             height:
               "100%",
           }}
         />
-
       )}
-
 
       {/* ====================================================
           WALLPAPER OVERLAY
           ==================================================== */}
 
       {hasWallpaper && (
-
         <View
           pointerEvents="none"
-
           style={{
             position:
               "absolute",
-
             top:
               0,
-
             left:
               0,
-
             right:
               0,
-
             bottom:
               0,
-
             backgroundColor:
               wallpaperOverlay,
           }}
         />
-
       )}
-
 
       {/* ====================================================
           HEADER
@@ -1359,11 +1262,7 @@ export default function Conversation() {
             50,
         }}
       >
-
-
-        {/* ==================================================
-            BACK BUTTON
-            ================================================== */}
+        {/* BACK */}
 
         <TouchableOpacity
           onPress={() =>
@@ -1371,7 +1270,6 @@ export default function Conversation() {
               "/chat"
             )
           }
-
           style={{
             width:
               isMobile
@@ -1408,7 +1306,6 @@ export default function Conversation() {
                 : theme.backgroundSelected,
           }}
         >
-
           <Text
             style={{
               color:
@@ -1422,13 +1319,9 @@ export default function Conversation() {
           >
             ‹
           </Text>
-
         </TouchableOpacity>
 
-
-        {/* ==================================================
-            PROFILE IMAGE
-            ================================================== */}
+        {/* PROFILE */}
 
         <View
           style={{
@@ -1438,7 +1331,6 @@ export default function Conversation() {
                 : 12,
           }}
         >
-
           <Image
             source={{
               uri:
@@ -1447,7 +1339,6 @@ export default function Conversation() {
                   ? profilePic
                   : "https://via.placeholder.com/100",
             }}
-
             style={{
               width:
                 isMobile
@@ -1473,9 +1364,6 @@ export default function Conversation() {
                   : theme.backgroundSelected,
             }}
           />
-
-
-          {/* ONLINE DOT */}
 
           <View
             style={{
@@ -1511,13 +1399,9 @@ export default function Conversation() {
                   : theme.background,
             }}
           />
-
         </View>
 
-
-        {/* ==================================================
-            NAME + STATUS
-            ================================================== */}
+        {/* NAME */}
 
         <View
           style={{
@@ -1533,14 +1417,11 @@ export default function Conversation() {
               0,
           }}
         >
-
           <Text
             numberOfLines={
               1
             }
-
             ellipsizeMode="tail"
-
             style={{
               color:
                 chatText,
@@ -1552,27 +1433,10 @@ export default function Conversation() {
 
               fontWeight:
                 "700",
-
-              ...(hasWallpaper
-                ? {
-                    textShadowColor:
-                      "rgba(0,0,0,0.45)",
-
-                    textShadowOffset:
-                      {
-                        width: 0,
-                        height: 1,
-                      },
-
-                    textShadowRadius:
-                      3,
-                  }
-                : {}),
             }}
           >
             {name}
           </Text>
-
 
           <Text
             style={{
@@ -1588,22 +1452,6 @@ export default function Conversation() {
 
               marginTop:
                 2,
-
-              ...(hasWallpaper
-                ? {
-                    textShadowColor:
-                      "rgba(0,0,0,0.45)",
-
-                    textShadowOffset:
-                      {
-                        width: 0,
-                        height: 1,
-                      },
-
-                    textShadowRadius:
-                      2,
-                  }
-                : {}),
             }}
           >
             ●{" "}
@@ -1613,13 +1461,9 @@ export default function Conversation() {
                 : "Offline"
             }
           </Text>
-
         </View>
 
-
-        {/* ==================================================
-            CUSTOMIZATION BUTTON
-            ================================================== */}
+        {/* CUSTOMIZATION BUTTON */}
 
         <TouchableOpacity
           onPress={() =>
@@ -1628,11 +1472,9 @@ export default function Conversation() {
                 !prev
             )
           }
-
           activeOpacity={
             0.7
           }
-
           style={{
             width:
               42,
@@ -1666,7 +1508,6 @@ export default function Conversation() {
                 : theme.backgroundSelected,
           }}
         >
-
           <Text
             style={{
               fontSize:
@@ -1675,16 +1516,11 @@ export default function Conversation() {
           >
             🎨
           </Text>
-
         </TouchableOpacity>
 
-
-        {/* ==================================================
-            CUSTOMIZATION MENU
-            ================================================== */}
+        {/* CUSTOMIZATION MENU */}
 
         {showChatThemes && (
-
           <View
             style={{
               position:
@@ -1729,9 +1565,6 @@ export default function Conversation() {
                 10,
             }}
           >
-
-            {/* CHAT COLOR */}
-
             <Text
               style={{
                 color:
@@ -1750,7 +1583,6 @@ export default function Conversation() {
               Chat Color
             </Text>
 
-
             <View
               style={{
                 flexDirection:
@@ -1766,28 +1598,23 @@ export default function Conversation() {
                   18,
               }}
             >
-
               {(
                 Object.keys(
                   chatThemes
                 ) as ChatTheme[]
               ).map(
                 (key) => {
-
                   const selected =
                     chatTheme ===
                     key;
 
                   return (
-
                     <TouchableOpacity
                       key={
                         key
                       }
-
                       onPress={
                         async () => {
-
                           setChatTheme(
                             key
                           );
@@ -1796,7 +1623,6 @@ export default function Conversation() {
                             typeof userId ===
                             "string"
                           ) {
-
                             await saveChatTheme(
                               userId,
                               key
@@ -1804,11 +1630,9 @@ export default function Conversation() {
                           }
                         }
                       }
-
                       activeOpacity={
                         0.7
                       }
-
                       style={{
                         width:
                           30,
@@ -1839,9 +1663,7 @@ export default function Conversation() {
                           theme.text,
                       }}
                     >
-
                       {selected && (
-
                         <Text
                           style={{
                             color:
@@ -1856,19 +1678,12 @@ export default function Conversation() {
                         >
                           ✓
                         </Text>
-
                       )}
-
                     </TouchableOpacity>
-
                   );
                 }
               )}
-
             </View>
-
-
-            {/* WALLPAPER */}
 
             <Text
               style={{
@@ -1888,9 +1703,6 @@ export default function Conversation() {
               Wallpaper
             </Text>
 
-
-            {/* PRESET WALLPAPERS */}
-
             <View
               style={{
                 flexDirection:
@@ -1906,14 +1718,12 @@ export default function Conversation() {
                   14,
               }}
             >
-
               {(
                 Object.keys(
                   chatWallpapers
                 ) as ChatWallpaper[]
               ).map(
                 (key) => {
-
                   const selected =
                     chatWallpaper?.type ===
                       "preset" &&
@@ -1926,15 +1736,12 @@ export default function Conversation() {
                     ];
 
                   return (
-
                     <TouchableOpacity
                       key={
                         key
                       }
-
                       onPress={
                         async () => {
-
                           const wallpaper:
                             SavedWallpaper =
                           {
@@ -1945,30 +1752,24 @@ export default function Conversation() {
                               key,
                           };
 
-
                           setChatWallpaper(
                             wallpaper
                           );
-
 
                           if (
                             typeof userId ===
                             "string"
                           ) {
-
                             await saveChatWallpaper(
                               userId,
                               wallpaper
                             );
                           }
-
                         }
                       }
-
                       activeOpacity={
                         0.7
                       }
-
                       style={{
                         width:
                           40,
@@ -1991,7 +1792,6 @@ export default function Conversation() {
                           theme.text,
                       }}
                     >
-
                       <LinearGradient
                         colors={
                           colors as [
@@ -1999,7 +1799,6 @@ export default function Conversation() {
                             string
                           ]
                         }
-
                         style={{
                           flex:
                             1,
@@ -2011,9 +1810,7 @@ export default function Conversation() {
                             "center",
                         }}
                       >
-
                         {selected && (
-
                           <Text
                             style={{
                               color:
@@ -2028,31 +1825,21 @@ export default function Conversation() {
                           >
                             ✓
                           </Text>
-
                         )}
-
                       </LinearGradient>
-
                     </TouchableOpacity>
-
                   );
                 }
               )}
-
             </View>
-
-
-            {/* GALLERY */}
 
             <TouchableOpacity
               onPress={
                 pickWallpaper
               }
-
               activeOpacity={
                 0.7
               }
-
               style={{
                 height:
                   42,
@@ -2073,7 +1860,6 @@ export default function Conversation() {
                   8,
               }}
             >
-
               <Text
                 style={{
                   color:
@@ -2088,21 +1874,15 @@ export default function Conversation() {
               >
                 🖼️ Choose from Gallery
               </Text>
-
             </TouchableOpacity>
-
-
-            {/* RESET */}
 
             <TouchableOpacity
               onPress={
                 resetWallpaper
               }
-
               activeOpacity={
                 0.7
               }
-
               style={{
                 height:
                   38,
@@ -2117,7 +1897,6 @@ export default function Conversation() {
                   "center",
               }}
             >
-
               <Text
                 style={{
                   color:
@@ -2126,21 +1905,16 @@ export default function Conversation() {
                   fontSize:
                     12,
 
-                    fontWeight:
-                      "600",
+                  fontWeight:
+                    "600",
                 }}
               >
                 Reset Wallpaper
               </Text>
-
             </TouchableOpacity>
-
           </View>
-
         )}
-
       </View>
-
 
       {/* ======================================================
           CHAT AREA
@@ -2164,10 +1938,11 @@ export default function Conversation() {
             "relative",
         }}
       >
-
-        {/* MESSAGE LIST */}
-
         <FlatList
+          ref={
+            flatListRef
+          }
+
           data={
             messages
           }
@@ -2178,7 +1953,9 @@ export default function Conversation() {
           ) =>
             item._id ||
             index.toString()
-          }keyboardShouldPersistTaps="handled"
+          }
+
+          keyboardShouldPersistTaps="handled"
 
           style={{
             flex:
@@ -2202,45 +1979,43 @@ export default function Conversation() {
 
             alignSelf:
               "stretch",
-
-            flexGrow:
-              1,
           }}
 
           showsVerticalScrollIndicator={
             false
           }
 
-
-          // ==================================================
-          // MESSAGE
-          // ==================================================
-
           renderItem={({
             item,
           }) => {
-
             const isMine =
               item.senderId !==
               userId;
 
-
             const imageUrl =
               typeof item.image ===
-              "string"
-                ? item.image
+                "string" &&
+              item.image.trim().length >
+                0
+                ? item.image.trim()
                 : null;
-
 
             const videoUrl =
               typeof item.video ===
-              "string"
-                ? item.video
+                "string" &&
+              item.video.trim().length >
+                0
+                ? item.video.trim()
                 : null;
 
+            if (imageUrl) {
+              console.log(
+                "IMAGE URL:",
+                imageUrl
+              );
+            }
 
             return (
-
               <View
                 style={{
                   width:
@@ -2255,7 +2030,6 @@ export default function Conversation() {
                     12,
                 }}
               >
-
                 <View
                   style={{
                     backgroundColor:
@@ -2298,9 +2072,7 @@ export default function Conversation() {
                     borderWidth:
                       isMine
                         ? 0
-                        : hasWallpaper
-                          ? 1
-                          : 1,
+                        : 1,
 
                     borderColor:
                       hasWallpaper
@@ -2308,23 +2080,18 @@ export default function Conversation() {
                         : theme.backgroundSelected,
                   }}
                 >
-
-
                   {/* IMAGE */}
 
                   {imageUrl && (
-
                     <TouchableOpacity
                       activeOpacity={
                         0.9
                       }
-
                       onPress={() =>
                         setFullScreenImage(
                           imageUrl
                         )
                       }
-
                       style={{
                         width:
                           mediaWidth,
@@ -2333,13 +2100,11 @@ export default function Conversation() {
                           "100%",
                       }}
                     >
-
                       <Image
                         source={{
                           uri:
                             imageUrl,
                         }}
-
                         style={{
                           width:
                             mediaWidth,
@@ -2356,30 +2121,36 @@ export default function Conversation() {
                           backgroundColor:
                             theme.backgroundSelected,
                         }}
-
                         resizeMode="cover"
+                        onError={(
+                          event
+                        ) => {
+                          console.log(
+                            "IMAGE LOAD ERROR:",
+                            event.nativeEvent.error
+                          );
+
+                          console.log(
+                            "FAILED IMAGE URL:",
+                            imageUrl
+                          );
+                        }}
                       />
-
                     </TouchableOpacity>
-
                   )}
-
 
                   {/* VIDEO */}
 
                   {videoUrl && (
-
                     <TouchableOpacity
                       activeOpacity={
                         0.9
                       }
-
                       onPress={() =>
                         setFullScreenVideo(
                           videoUrl
                         )
                       }
-
                       style={{
                         width:
                           videoWidth,
@@ -2388,7 +2159,6 @@ export default function Conversation() {
                           "100%",
                       }}
                     >
-
                       <View
                         style={{
                           width:
@@ -2413,7 +2183,6 @@ export default function Conversation() {
                             "center",
                         }}
                       >
-
                         <View
                           style={{
                             width:
@@ -2441,7 +2210,6 @@ export default function Conversation() {
                               "center",
                           }}
                         >
-
                           <Text
                             style={{
                               color:
@@ -2458,9 +2226,7 @@ export default function Conversation() {
                           >
                             ▶
                           </Text>
-
                         </View>
-
 
                         <Text
                           style={{
@@ -2478,18 +2244,13 @@ export default function Conversation() {
                         >
                           Tap to play
                         </Text>
-
                       </View>
-
                     </TouchableOpacity>
-
                   )}
-
 
                   {/* TEXT */}
 
                   {item.text && (
-
                     <Text
                       style={{
                         color:
@@ -2521,14 +2282,11 @@ export default function Conversation() {
                     >
                       {item.text}
                     </Text>
-
                   )}
-
 
                   {/* TIME + TICKS */}
 
                   {item.createdAt && (
-
                     <View
                       style={{
                         flexDirection:
@@ -2550,7 +2308,6 @@ export default function Conversation() {
                           "100%",
                       }}
                     >
-
                       <Text
                         style={{
                           color:
@@ -2564,25 +2321,21 @@ export default function Conversation() {
                             10,
                         }}
                       >
-                        {
-                          new Date(
-                            item.createdAt
-                          ).toLocaleTimeString(
-                            [],
-                            {
-                              hour:
-                                "2-digit",
+                        {new Date(
+                          item.createdAt
+                        ).toLocaleTimeString(
+                          [],
+                          {
+                            hour:
+                              "2-digit",
 
-                              minute:
-                                "2-digit",
-                            }
-                          )
-                        }
+                            minute:
+                              "2-digit",
+                          }
+                        )}
                       </Text>
 
-
                       {isMine && (
-
                         <Text
                           style={{
                             color:
@@ -2603,30 +2356,21 @@ export default function Conversation() {
                         >
                           ✓✓
                         </Text>
-
                       )}
-
                     </View>
-
                   )}
-
                 </View>
-
               </View>
-
             );
           }}
         />
-
       </View>
-
 
       {/* ======================================================
           TYPING INDICATOR
           ====================================================== */}
 
       {isTyping && (
-
         <View
           style={{
             paddingHorizontal:
@@ -2643,7 +2387,6 @@ export default function Conversation() {
                 : theme.background,
           }}
         >
-
           <Text
             style={{
               color:
@@ -2658,18 +2401,14 @@ export default function Conversation() {
           >
             {name} is typing...
           </Text>
-
         </View>
-
       )}
-
 
       {/* ======================================================
           EMOJI KEYBOARD
           ====================================================== */}
 
       {showEmojiPicker && (
-
         <View
           style={{
             width:
@@ -2700,44 +2439,34 @@ export default function Conversation() {
               0,
           }}
         >
-
           <EmojiKeyboard
             onEmojiSelected={(
               emoji
             ) => {
-
               setText(
                 (prev) =>
                   prev +
                   emoji.emoji
               );
             }}
-
             emojiSize={
               isMobile
                 ? 24
                 : 28
             }
-
             defaultHeight={
               isMobile
                 ? 280
                 : 320
             }
-
             expandable={
               false
             }
-
             categoryPosition="top"
-
             disableSafeArea
           />
-
         </View>
-
       )}
-
 
       {/* ======================================================
           MESSAGE INPUT
@@ -2781,19 +2510,18 @@ export default function Conversation() {
             0,
         }}
       >
-
-
         {/* ATTACHMENT */}
 
         <TouchableOpacity
           onPress={
             pickMedia
           }
-
           disabled={
             sendingMedia
           }
-
+          activeOpacity={
+            0.7
+          }
           style={{
             width:
               isMobile
@@ -2838,7 +2566,6 @@ export default function Conversation() {
                 : theme.backgroundSelected,
           }}
         >
-
           <Text
             style={{
               fontSize:
@@ -2851,9 +2578,7 @@ export default function Conversation() {
               ? "⏳"
               : "📎"}
           </Text>
-
         </TouchableOpacity>
-
 
         {/* EMOJI */}
 
@@ -2864,11 +2589,9 @@ export default function Conversation() {
                 !prev
             )
           }
-
           activeOpacity={
             0.7
           }
-
           style={{
             width:
               isMobile
@@ -2913,7 +2636,6 @@ export default function Conversation() {
                 : theme.backgroundSelected,
           }}
         >
-
           <Text
             style={{
               fontSize:
@@ -2924,9 +2646,7 @@ export default function Conversation() {
           >
             😊
           </Text>
-
         </TouchableOpacity>
-
 
         {/* TEXT INPUT */}
 
@@ -2968,26 +2688,19 @@ export default function Conversation() {
                 : theme.backgroundSelected,
           }}
         >
-
           <TextInput
             value={
               text
             }
-
             onChangeText={
               handleTyping
             }
-
-            placeholder=
-              "Type a message..."
-
-            placeholderTextColor=
-              {
-                hasWallpaper
-                  ? "rgba(255,255,255,0.65)"
-                  : theme.textSecondary
-              }
-
+            placeholder="Type a message..."
+            placeholderTextColor={
+              hasWallpaper
+                ? "rgba(255,255,255,0.65)"
+                : theme.textSecondary
+            }
             style={{
               color:
                 hasWallpaper
@@ -3008,9 +2721,7 @@ export default function Conversation() {
                 0,
             }}
           />
-
         </View>
-
 
         {/* SEND BUTTON */}
 
@@ -3018,11 +2729,9 @@ export default function Conversation() {
           onPress={
             sendMessage
           }
-
           activeOpacity={
             0.7
           }
-
           style={{
             width:
               isMobile
@@ -3057,7 +2766,6 @@ export default function Conversation() {
               0,
           }}
         >
-
           <Text
             style={{
               color:
@@ -3074,11 +2782,8 @@ export default function Conversation() {
           >
             ➤
           </Text>
-
         </TouchableOpacity>
-
       </View>
-
 
       {/* ======================================================
           FULLSCREEN IMAGE
@@ -3089,20 +2794,16 @@ export default function Conversation() {
           fullScreenImage !==
           null
         }
-
         transparent={
           true
         }
-
         animationType="fade"
-
         onRequestClose={() =>
           setFullScreenImage(
             null
           )
         }
       >
-
         <View
           style={{
             flex:
@@ -3118,14 +2819,12 @@ export default function Conversation() {
               "center",
           }}
         >
-
           <TouchableOpacity
             onPress={() =>
               setFullScreenImage(
                 null
               )
             }
-
             style={{
               position:
                 "absolute",
@@ -3158,7 +2857,6 @@ export default function Conversation() {
                 10,
             }}
           >
-
             <Text
               style={{
                 color:
@@ -3173,18 +2871,14 @@ export default function Conversation() {
             >
               ✕
             </Text>
-
           </TouchableOpacity>
 
-
           {fullScreenImage && (
-
             <Image
               source={{
                 uri:
                   fullScreenImage,
               }}
-
               style={{
                 width:
                   "100%",
@@ -3192,16 +2886,19 @@ export default function Conversation() {
                 height:
                   "85%",
               }}
-
               resizeMode="contain"
+              onError={(
+                event
+              ) => {
+                console.log(
+                  "FULLSCREEN IMAGE ERROR:",
+                  event.nativeEvent.error
+                );
+              }}
             />
-
           )}
-
         </View>
-
       </Modal>
-
 
       {/* ======================================================
           FULLSCREEN VIDEO
@@ -3212,20 +2909,16 @@ export default function Conversation() {
           fullScreenVideo !==
           null
         }
-
         transparent={
           true
         }
-
         animationType="fade"
-
         onRequestClose={() =>
           setFullScreenVideo(
             null
           )
         }
       >
-
         <View
           style={{
             flex:
@@ -3241,14 +2934,12 @@ export default function Conversation() {
               "center",
           }}
         >
-
           <TouchableOpacity
             onPress={() =>
               setFullScreenVideo(
                 null
               )
             }
-
             style={{
               position:
                 "absolute",
@@ -3281,7 +2972,6 @@ export default function Conversation() {
                 20,
             }}
           >
-
             <Text
               style={{
                 color:
@@ -3296,12 +2986,9 @@ export default function Conversation() {
             >
               ✕
             </Text>
-
           </TouchableOpacity>
 
-
           {fullScreenVideo && (
-
             <View
               style={{
                 width:
@@ -3311,23 +2998,16 @@ export default function Conversation() {
                   "100%",
               }}
             >
-
               <ChatVideo
                 videoUrl={
                   fullScreenVideo
                 }
-
                 fullScreen
               />
-
             </View>
-
           )}
-
         </View>
-
       </Modal>
-
     </KeyboardAvoidingView>
   );
 }

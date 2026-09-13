@@ -1,27 +1,65 @@
 import { useAuth } from "@clerk/expo";
 import axiosInstance from "./axios";
-import { useEffect } from "react";
 
 export function useClerkAxios() {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
 
-  useEffect(() => {
-    const interceptor = axiosInstance.interceptors.request.use(
-      async (config) => {
-        const token = await getToken();
+  const request = async (config: any) => {
+    if (!isLoaded) {
+      throw new Error("Clerk is still loading");
+    }
 
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
+    if (!isSignedIn) {
+      throw new Error("User is not signed in");
+    }
 
-        return config;
-      }
-    );
+    // Force a fresh token for API requests.
+    const token = await getToken({ skipCache: true });
 
-    return () => {
-      axiosInstance.interceptors.request.eject(interceptor);
-    };
-  }, [getToken]);
+    if (!token) {
+      throw new Error("No Clerk token available");
+    }
 
-  return axiosInstance;
+    console.log("CLERK TOKEN: FRESH TOKEN FOUND");
+
+    return axiosInstance({
+      ...config,
+      headers: {
+        ...(config.headers || {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  };
+
+  return {
+    get: (url: string, config?: any) =>
+      request({
+        ...config,
+        method: "GET",
+        url,
+      }),
+
+    post: (url: string, data?: any, config?: any) =>
+      request({
+        ...config,
+        method: "POST",
+        url,
+        data,
+      }),
+
+    put: (url: string, data?: any, config?: any) =>
+      request({
+        ...config,
+        method: "PUT",
+        url,
+        data,
+      }),
+
+    delete: (url: string, config?: any) =>
+      request({
+        ...config,
+        method: "DELETE",
+        url,
+      }),
+  };
 }
