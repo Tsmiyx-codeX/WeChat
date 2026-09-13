@@ -254,3 +254,38 @@ export async function sendMessage(req, res) {
     });
   }
 }
+
+// ===============================
+// SAVE PUSH NOTIFICATION TOKEN
+// ===============================
+export async function savePushToken(req, res) {
+  try {
+    const { pushToken } = req.body;
+
+    if (!pushToken) {
+      return res.status(400).json({
+        message: "Push token is required",
+      });
+    }
+
+    const userId = req.user._id;
+
+    await User.findByIdAndUpdate(userId, {
+      pushToken,
+    });
+
+    res.status(200).json({
+      message: "Push token saved successfully",
+    });
+
+  } catch (error) {
+    console.error(
+      "Error saving push token:",
+      error.message
+    );
+
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+}

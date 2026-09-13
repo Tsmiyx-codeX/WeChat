@@ -7,11 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
-
     "ios": {
       "icon": "./assets/expo.icon"
     },
-
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -19,17 +17,16 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.tasmiyx.wechat"
     },
-
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
-
     "plugins": [
       "expo-router",
-
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
@@ -38,17 +35,21 @@
           "imageWidth": 76
         }
       ],
-
       "@clerk/expo",
       "expo-secure-store",
       "expo-web-browser",
       "expo-video",
       "@clerk/expo-google-signin"
     ],
-
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "42102aeb-61ad-4831-aba1-339248e02109"
+      }
     }
   }
 }

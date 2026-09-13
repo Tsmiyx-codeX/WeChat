@@ -4,10 +4,13 @@ import {
   TouchableOpacity,
   Image,
 } from "react-native";
+
 import {
   saveChatTheme,
   getChatTheme,
 } from "../lib/chatThemeStorage";
+
+import { registerForPushNotificationsAsync } from "../lib/notifications";
 
 import { useAuth } from "@clerk/expo";
 import { useClerkAxios } from "../lib/clerkAxios";
@@ -66,6 +69,47 @@ export default function Chat() {
     useState<"chats" | "users">("chats");
 
   const [search, setSearch] = useState("");
+
+  // ===============================
+  // PUSH NOTIFICATIONS
+  // ===============================
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+
+    const registerNotifications = async () => {
+      const token =
+        await registerForPushNotificationsAsync();
+
+      if (token) {
+        console.log(
+          "USER NOTIFICATION TOKEN:",
+          token
+        );
+
+        try {
+          await axios.post(
+            "/messages/push-token",
+            {
+              pushToken: token,
+            }
+          );
+
+          console.log(
+            "PUSH TOKEN SAVED TO DATABASE"
+          );
+        } catch (error: any) {
+          console.log(
+            "PUSH TOKEN SAVE ERROR:",
+            error?.response?.data ||
+              error.message
+          );
+        }
+      }
+    };
+
+    registerNotifications();
+  }, [isSignedIn]);
 
   // ===============================
   // GET ALL USERS
